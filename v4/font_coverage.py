@@ -21,7 +21,7 @@ Usage:
     # FONT_AUDIT.md found - slow, minutes over a 1000+ font library):
     python3 font_coverage.py --preset hammond:"Universal, Math" --deep
 
-    # check ONE font (plus an optional font2 for listed characters, the way
+    # check ONE font (plus per-character fonts via --char-fonts-json, the way
     # the machines pick it) against the set; if anything is missing, scan
     # --font-dir for fonts that have exactly the missing characters:
     python3 font_coverage.py --config config/blickensderfer.yaml --font "/path/Font.ttf"
@@ -31,6 +31,7 @@ imports, so it no longer needs tune.py's TUI dependency stack installed.
 """
 
 import argparse
+import json
 import os
 import sys
 import unicodedata
@@ -157,13 +158,14 @@ def unused_glyphs(font_path, used):
 
 def check_current_font(charset, args):
     """--font mode: check the configured font(s) the way the machines pick
-    them (font2 for --font2-chars, else the main font) and print what's
+    them (a character's own font from --char-fonts-json, else the main
+    font) and print what's
     missing. Returns the problem characters - the charset the replacement
     scan should run with - or [] when everything is there."""
-    font2 = args.font2 or args.font
+    char_fonts = json.loads(args.char_fonts_json) if args.char_fonts_json else {}
     by_font = {}
     for ch in charset:
-        path = font2 if ch in args.font2_chars else args.font
+        path = char_fonts.get(ch) or args.font
         by_font.setdefault(path, []).append(ch)
     problems = []
     for path, chars in by_font.items():
@@ -219,8 +221,8 @@ def main():
     parser.add_argument("--out", help="write the full per-font breakdown as markdown to this path")
     parser.add_argument("--font", help="check this one font against the set first; only if characters "
                                        "are missing, scan --font-dir for replacements covering them")
-    parser.add_argument("--font2", help="with --font: secondary font used for --font2-chars")
-    parser.add_argument("--font2-chars", default="", help="with --font: characters drawn from --font2")
+    parser.add_argument("--char-fonts-json", default="",
+                        help='with --font: {char: font path} for characters struck in their own font (char_overrides)')
     args = parser.parse_args()
 
     if args.preset:

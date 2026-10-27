@@ -98,6 +98,7 @@ from shapely.geometry import Polygon as ShapelyPolygon, Point as ShapelyPoint
 from glyph_poc import (get_glyph_contours_and_advance, classify_and_triangulate,
                         alignment_offset, em_to_mm_scale, load_font_face)
 import scad_primitives as sp
+import char_overrides
 import svg_import
 import build_log
 
@@ -217,13 +218,7 @@ def _platen_cyl_pair(y_pos, platen_fn=None):
 
 def _align_kwargs():
     return dict(mode=Align_Mode, center_offset_mm=Align_Center_Offset_Mm,
-                left_offset_mm=Align_Left_Offset_Mm,
-                modified_left_chars=Align_Modified_Left_Chars,
-                modified_left_offset_mm=Align_Modified_Left_Offset_Mm,
-                modified_right_chars=Align_Modified_Right_Chars,
-                modified_right_offset_mm=Align_Modified_Right_Offset_Mm,
-                caret_drop_mm=Align_Caret_Drop_Mm,
-                underscore_lift_mm=Align_Underscore_Lift_Mm)
+                left_offset_mm=Align_Left_Offset_Mm, char_offsets=char_overrides.offsets(CHAR_OVERRIDES))
 
 
 def DraftText(flatness_tolerance_mm=None, minkowski_enabled=None, draft_angle_deg=None,
@@ -239,12 +234,12 @@ def DraftText(flatness_tolerance_mm=None, minkowski_enabled=None, draft_angle_de
     flatness_tolerance_mm = DEFAULT_FLATNESS_TOLERANCE_MM if flatness_tolerance_mm is None else flatness_tolerance_mm
     minkowski_enabled = DEFAULT_MINKOWSKI_ENABLED if minkowski_enabled is None else minkowski_enabled
 
-    face = load_font_face(FONT_PATH)
-    scale = em_to_mm_scale(Font_Size, face.units_per_EM)
     align_kwargs = _align_kwargs()
     contours = []
     for ch, y in ((Lower_Char, Baseline), (Upper_Char, Baseline + Baselines_Shift_Motion)):
-        c_contours, advance_mm = get_glyph_contours_and_advance(ch, flatness_tolerance_mm, scale, font_path=FONT_PATH)
+        fp, fs = char_overrides.font_for(CHAR_OVERRIDES, ch, FONT_PATH, Font_Size)
+        scale = em_to_mm_scale(fs, load_font_face(fp).units_per_EM)
+        c_contours, advance_mm = get_glyph_contours_and_advance(ch, flatness_tolerance_mm, scale, font_path=fp)
         x_shift, y_shift = alignment_offset(ch, advance_mm, **align_kwargs)
         for c in c_contours:
             contours.append(c + np.array([x_shift, y + y_shift]))

@@ -29,3 +29,4 @@ site/limitations.md
 site/accessories/*.md
 site/assets/models/
 site/assets/legends/
+config/*.running.yaml.pre-char-overrides

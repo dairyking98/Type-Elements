@@ -4,9 +4,9 @@ Builds a flat, CPI-spaced test block for quick font/legibility testing -
 matches v2/blickensderfer.scad's TypeTest() spacing convention: each
 character gets a FIXED-width slot of 25.4/cpi mm (typewriter fixed-pitch,
 not proportional spacing). Within its slot, each character is positioned
-via the same alignment_x_offset() convention the real element uses
-(config's alignment.* - mode center/left, modified_left/right_chars
-nudges), so Type Test matches the real struck-character placement, not
+via the same alignment_offset() convention the real element uses
+(config's alignment.* - mode center/left - plus each character's own
+char_overrides font, size and nudge), so Type Test matches the real struck-character placement, not
 just a generic centered preview. Text may contain embedded newlines for
 multiple stacked lines, spaced 25.4/lpi mm apart (same fixed-pitch
 convention, vertically - default 6 lines per inch). Independent of the
@@ -24,10 +24,8 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
 
-from glyph_poc import build_flat_text, EmptyGlyph, ALIGN_MODE, ALIGN_CENTER_OFFSET_MM, ALIGN_LEFT_OFFSET_MM, \
-    ALIGN_MODIFIED_LEFT_CHARS, ALIGN_MODIFIED_LEFT_OFFSET_MM, ALIGN_MODIFIED_RIGHT_CHARS, \
-    ALIGN_MODIFIED_RIGHT_OFFSET_MM, ALIGN_CARET_DROP_MM, \
-    ALIGN_UNDERSCORE_LIFT_MM  # noqa: E402
+from glyph_poc import build_flat_text, EmptyGlyph, ALIGN_MODE, ALIGN_CENTER_OFFSET_MM, ALIGN_LEFT_OFFSET_MM  # noqa: E402
+import char_overrides  # noqa: E402
 import build_log  # noqa: E402 - needs the lib/ sys.path.insert above first
 import scad_primitives as sp  # noqa: E402
 
@@ -45,14 +43,12 @@ def _composer_unit_width(ch, pitch_list, default_units):
 
 
 def build_type_test_line(text, cpi, font_path, font_size_mm, flatness_tolerance_mm=0.005, depth=0.4,
-                          lpi=6.0, align_kwargs=None, mod_chars="", mod_font_path=None, mod_font_size_mm=None,
+                          lpi=6.0, align_kwargs=None, char_table=None,
                           composer_pitch_list=None, composer_units_per_inch=None, composer_default_units=9):
-    """mod_chars/mod_font_path/mod_font_size_mm: Hammond Split's Char_Mod
-    convention (config char_mod.char/char_mod_font_path/char_mod_size_mm) -
-    characters in mod_chars use mod_font_path/mod_font_size_mm instead of
-    font_path/font_size_mm, same is_mod check as lib/hammond_split.py's
-    TextAssemble(). Optional/no-op for every other machine (mod_chars
-    defaults to "", so is_mod is never true).
+    """char_table: the resolved per-character settings ({char: char_overrides.
+    Spec}, char_overrides.resolve) - a character in it is struck in its own
+    font and size; its nudge reaches build_flat_text through align_kwargs'
+    char_offsets, exactly as on the element.
 
     composer_pitch_list/composer_units_per_inch/composer_default_units:
     Selectric Composer's real proportional-spacing convention (v2/
@@ -117,9 +113,7 @@ def build_type_test_line(text, cpi, font_path, font_size_mm, flatness_tolerance_
         for i, ch in enumerate(line):
             if ch == " ":
                 continue
-            is_mod = bool(mod_chars) and ch in mod_chars and mod_font_path and mod_font_size_mm
-            ch_font_path = mod_font_path if is_mod else font_path
-            ch_font_size_mm = mod_font_size_mm if is_mod else font_size_mm
+            ch_font_path, ch_font_size_mm = char_overrides.font_for(char_table or {}, ch, font_path, font_size_mm)
             done += 1
             build_log.progress_line("TypeTest", done, total_chars, repr(ch))
             try:
@@ -161,21 +155,9 @@ if __name__ == "__main__":
     parser.add_argument("--align-mode", default=ALIGN_MODE, help='"center" or "left" (default: %(default)s)')
     parser.add_argument("--center-offset-mm", type=float, default=ALIGN_CENTER_OFFSET_MM)
     parser.add_argument("--left-offset-mm", type=float, default=ALIGN_LEFT_OFFSET_MM)
-    parser.add_argument("--modified-left-chars", default=ALIGN_MODIFIED_LEFT_CHARS)
-    parser.add_argument("--modified-left-offset-mm", type=float, default=ALIGN_MODIFIED_LEFT_OFFSET_MM)
-    parser.add_argument("--modified-right-chars", default=ALIGN_MODIFIED_RIGHT_CHARS)
-    parser.add_argument("--modified-right-offset-mm", type=float, default=ALIGN_MODIFIED_RIGHT_OFFSET_MM)
-    parser.add_argument("--per-raise-mm", type=float, default=0.0,
-                         help="total upward shift of the per sign (U+214C) in mm (callers resolve auto-align "
-                              "first: glyph_poc.effective_per_raise_mm)")
-    parser.add_argument("--caret-drop-mm", type=float, default=ALIGN_CARET_DROP_MM,
-                         help="total downward shift of \"^\" in mm (callers resolve auto-drop first: glyph_poc.effective_caret_drop_mm)")
-    parser.add_argument("--underscore-lift-mm", type=float, default=ALIGN_UNDERSCORE_LIFT_MM)
-    parser.add_argument("--mod-chars", default="",
-                         help="Characters using --mod-font-path/--mod-font-size-mm instead of the base font "
-                              "(Hammond Split's Char_Mod convention - no-op for other machines).")
-    parser.add_argument("--mod-font-path", default=None)
-    parser.add_argument("--mod-font-size-mm", type=float, default=None)
+    parser.add_argument("--char-overrides-json", default="",
+                         help="the resolved per-character settings, snaps already measured "
+                              "(char_overrides.to_json(char_overrides.resolve(cfg, ...)))")
     parser.add_argument("--composer-config", default=None,
                          help="Path to a YAML config with a type_test.pitch_list/units_per_inch/default_units "
                               "section (Selectric Composer's real proportional-spacing convention, config/"
@@ -196,17 +178,12 @@ if __name__ == "__main__":
                                                 "skeleton_vertical_weight": args.skeleton_vertical_weight,
                                                 "skeleton_horizontal_weight": args.skeleton_horizontal_weight}})
 
+    char_table = char_overrides.from_json(args.char_overrides_json)
     align_kwargs = dict(
         mode=args.align_mode,
         center_offset_mm=args.center_offset_mm,
         left_offset_mm=args.left_offset_mm,
-        modified_left_chars=args.modified_left_chars,
-        modified_left_offset_mm=args.modified_left_offset_mm,
-        modified_right_chars=args.modified_right_chars,
-        modified_right_offset_mm=args.modified_right_offset_mm,
-        caret_drop_mm=args.caret_drop_mm,
-        underscore_lift_mm=args.underscore_lift_mm,
-        per_raise_mm=args.per_raise_mm,
+        char_offsets=char_overrides.offsets(char_table),
     )
     composer_pitch_list = composer_units_per_inch = None
     composer_default_units = 9
@@ -219,8 +196,7 @@ if __name__ == "__main__":
         composer_units_per_inch = tt_cfg["units_per_inch"]
         composer_default_units = tt_cfg.get("default_units", 9)
     mesh = build_type_test_line(args.text, args.cpi, args.font_path, args.font_size_mm, args.flatness_tolerance_mm,
-                                 lpi=args.lpi, align_kwargs=align_kwargs, mod_chars=args.mod_chars,
-                                 mod_font_path=args.mod_font_path, mod_font_size_mm=args.mod_font_size_mm,
+                                 lpi=args.lpi, align_kwargs=align_kwargs, char_table=char_table,
                                  composer_pitch_list=composer_pitch_list,
                                  composer_units_per_inch=composer_units_per_inch,
                                  composer_default_units=composer_default_units)

@@ -73,6 +73,7 @@ import numpy as np
 import trimesh
 
 import glyph_poc
+import char_overrides
 from glyph_poc import (
     DEFAULT_CONE_SEGMENTS as GLYPH_DEFAULT_CONE_SEGMENTS,
     DEFAULT_PLATEN_FN as GLYPH_DEFAULT_PLATEN_FN,
@@ -101,14 +102,9 @@ def configure(config_path):
     g["FONT_PATH"] = font["path"]
     g["FONT_SIZE_MM"] = font["size_mm"]
 
-    # Secondary font - characters listed here are struck in font 2 instead
-    # of the main font. Same feature the Selectric family and Hammond Split
-    # already had; empty font2_chars = inactive, so nothing changes until a
-    # config asks for it.
-    f2 = cfg.get("font2") or {}
-    g["FONT2_PATH"] = f2.get("font2_path") or g["FONT_PATH"]
-    g["Font2_Size"] = f2.get("font2_size_mm") or g["FONT_SIZE_MM"]
-    g["Font2_Chars"] = f2.get("font2_chars", "")
+    # Per-character settings - own font/size, x/y nudge, snap onto the
+    # baseline/descender (lib/char_overrides.py), resolved once here.
+    g["CHAR_OVERRIDES"] = char_overrides.resolve(cfg, g["FONT_PATH"], g["FONT_SIZE_MM"])
 
     label = cfg["label"]
     g["LABEL_FONT_PATH"] = label["font_path"]
@@ -278,15 +274,7 @@ def configure(config_path):
         "mode": align["mode"],
         "center_offset_mm": align["center_offset_mm"],
         "left_offset_mm": align["left_offset_mm"],
-        "modified_left_chars": align["modified_left_chars"],
-        "modified_left_offset_mm": align["modified_left_offset_mm"],
-        "modified_right_chars": align["modified_right_chars"],
-        "modified_right_offset_mm": align["modified_right_offset_mm"],
-        # per-character baseline overrides (both default 0.0) - see
-        # glyph_poc.ALIGN_CARET_DROP_MM. .get() so a config predating
-        # these keys still loads.
-        "caret_drop_mm": glyph_poc.effective_caret_drop_mm(cfg),
-        "underscore_lift_mm": align.get("underscore_lift_mm", 0.0),
+        "char_offsets": char_overrides.offsets(g["CHAR_OVERRIDES"]),
     }
 
     b = cfg["build"]

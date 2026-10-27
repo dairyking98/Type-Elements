@@ -78,7 +78,7 @@ Settings regrouped by task instead of tune.py's 17 tabs:
 
 | Page | Contains |
 |---|---|
-| Typeface | font, font 2 (specimens drawn in the real font), size, alignment, font profiles |
+| Typeface | font (specimens drawn in the real font), size, alignment, caret and underscore, font profiles |
 | Layout | keyboard grid in the real font, missing characters flagged, click a slot to swap (including the font's unused glyphs), presets (sets hemisphere map / Hammond baselines like tune.py), row baselines/cutouts |
 | Element | Element, Cosmetics, bands, Rib, Ticks |
 | Logo & label | Logo, Label (font specimens show the actual logo/label text) |

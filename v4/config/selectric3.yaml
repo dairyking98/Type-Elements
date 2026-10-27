@@ -21,31 +21,18 @@ font:
   size_mm: 3.0          # was 2.4: v2 Font_Size (ibm.scad:184) - S3 reuses S12's Font_Size directly (All_Font_Sizes[2]=Font_Size), own copy here
   name: "Arial"         # v2 Font - engraved typeface-label text only
 
-font2:
-  # font2_-prefixed keys - see config/selectric12.yaml's matching comment
-  # (tune.py's patch_yaml_value matches by bare key text file-wide).
-  font2_path: "/home/lchau/fonts/Library/Serif Text/FreeSerif.ttf"
-  font2_size_mm: 2.4          # v2 Font2_Size (ibm.scad:196) - S3 reuses S12's Font2_Size directly (All_Font2_Sizes[2]=Font2_Size)
-  font2_chars: ""             # v2 Font2_Chars (ibm.scad:205)
-
 alignment:
   mode: "center"    # v2 All_H_Alignments[2] (ibm.scad:239) - same as S12
   x_pos_offset: 0.0        # v2 All_X_Offsets[2]=X_Pos_Offset_S12 (ibm.scad:233,226) - S3 reuses S12's value directly
   y_pos_offset: -1.5       # v2 All_Y_Offsets[2]=Y_Pos_Offset_S12 (ibm.scad:231,228) - S3 reuses S12's value directly
-  custom_h_chars: ""       # v2 CUSTOMHALIGNCHARS (ibm.scad:207)
-  custom_h_offset: 0.2     # v2 CUSTOMHALIGNOFFSET (ibm.scad:209)
-  custom_v_chars: ""       # v2 CUSTOMVALIGNCHARS (ibm.scad:211)
-  custom_v_offset: -0.2    # v2 CUSTOMVALIGNOFFSET (ibm.scad:213)
-  # v4-only per-character baseline overrides, both default 0.0 (see
-  # glyph_poc.alignment_offset). caret_auto_drop/caret_drop_mm
-  # place "^" (drop = down), underscore_lift_mm shifts "_" UP. NOT from v2/ibm.scad, and distinct
-  # from custom_v_chars/custom_v_offset above: that is one arbitrary
-  # character set sharing one offset (and is inert here - custom_v_chars
-  # is empty), this is two independently-valued groups. Neither subsumes
-  # the other, so both are kept.
-  caret_auto_drop: true
-  caret_drop_mm: 0.0
-  underscore_lift_mm: 0.0
+
+# Per-character settings, keyed by character - edited on the Layout page
+# (click a character). font_path / size_mm: strike it in another font or
+# size (blank = the main one). dx_mm / dy_mm: nudge right / up. snap:
+# baseline | descender puts the bottom of its ink on that line, measured
+# in its own font. See lib/char_overrides.py.
+char_overrides:
+  "^": {snap: descender}
 
 element:
   # Physically the SAME ball as Selectric I/II (see module comment above) -

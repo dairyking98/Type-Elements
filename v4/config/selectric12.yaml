@@ -21,36 +21,20 @@ font:
   size_mm: 3.0          # was 2.4: v2 Font_Size (ibm.scad:184) - S12 uses direct point size, not Composer's cap-height convention
   name: "Arial"         # v2 Font - used ONLY as the literal engraved typeface-label text (FontName()), not for glyph rendering
 
-font2:
-  # FreeSerif is the standard substitute for v2's real value "Times New Roman"
-  # Keys are font2_-prefixed (not path/size_mm/chars) to avoid colliding
-  # with font:'s own keys - tune.py's patch_yaml_value matches by bare
-  # key text across the whole file, not by section (same reasoning as
-  # lib/mignon.py's LABEL_FIELDS_MIGNON prefixing, see tune.py).
-  font2_path: "/home/lchau/fonts/Library/Serif Text/FreeSerif.ttf"
-  font2_size_mm: 2.4          # v2 Font2_Size (ibm.scad:196)
-  font2_chars: ""             # v2 Font2_Chars (ibm.scad:205) - chars that adopt font2 instead of font
-
 alignment:
   # "mode" (not h_alignment) - matches tune.py's generic center/left
   # Select-widget convention (SECTIONS_COMMON's own alignment.mode field).
   mode: "center"    # v2 All_H_Alignments[1] (ibm.scad:239)
   x_pos_offset: 0.0        # v2 X_Pos_Offset_S12 (ibm.scad:226)
   y_pos_offset: -1.5       # v2 Y_Pos_Offset_S12 (ibm.scad:228)
-  custom_h_chars: ""       # v2 CUSTOMHALIGNCHARS (ibm.scad:207)
-  custom_h_offset: 0.2     # v2 CUSTOMHALIGNOFFSET (ibm.scad:209)
-  custom_v_chars: ""       # v2 CUSTOMVALIGNCHARS (ibm.scad:211)
-  custom_v_offset: -0.2    # v2 CUSTOMVALIGNOFFSET (ibm.scad:213)
-  # v4-only per-character baseline overrides, both default 0.0 (see
-  # glyph_poc.alignment_offset). caret_auto_drop/caret_drop_mm
-  # place "^" (drop = down), underscore_lift_mm shifts "_" UP. NOT from v2/ibm.scad, and distinct
-  # from custom_v_chars/custom_v_offset above: that is one arbitrary
-  # character set sharing one offset (and is inert here - custom_v_chars
-  # is empty), this is two independently-valued groups. Neither subsumes
-  # the other, so both are kept.
-  caret_auto_drop: true
-  caret_drop_mm: 0.0
-  underscore_lift_mm: 0.0
+
+# Per-character settings, keyed by character - edited on the Layout page
+# (click a character). font_path / size_mm: strike it in another font or
+# size (blank = the main one). dx_mm / dy_mm: nudge right / up. snap:
+# baseline | descender puts the bottom of its ink on that line, measured
+# in its own font. See lib/char_overrides.py.
+char_overrides:
+  "^": {snap: descender}
 
 element:
   sphere_od: 33.4                 # v2 Sphere_OD (ibm.scad:309)

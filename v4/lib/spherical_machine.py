@@ -61,6 +61,7 @@ from glyph_poc import get_glyph_contours_and_advance, classify_and_triangulate, 
 import scad_primitives as sp
 import resin_support
 import build_log
+import char_overrides
 
 _active_machine = None
 
@@ -151,26 +152,17 @@ def FullBody(flatness_tolerance_mm=None, minkowski_enabled=None, draft_angle_deg
 # ------------------------------------------------------- Character embedding
 
 def _text2d_contours(char, font_path, font_size_mm, flatness_tolerance_mm, halign,
-                      x_pos_offset, y_pos_offset, custom_h_offset, custom_v_offset,
-                      caret_drop_mm=0.0, underscore_lift_mm=0.0):
+                      x_pos_offset, y_pos_offset, dx_mm=0.0, dy_mm=0.0):
     """Text() (v2/ibm.scad:497-507) - 2D glyph outline in mm, with v2's
     exact halign -> mirror -> translate order (NOT build_glyph's own
     shift-then-mirror convention - see module docstring). Weight
     adjustment (Font_Weight_Offset/X_Weight_Adjustment/Y_Weight_Adjustment)
     not implemented - see module docstring.
 
-    caret_drop_mm/underscore_lift_mm are v4's own per-character baseline
-    overrides (glyph_poc.ALIGN_CARET_DROP_MM), not from v2/ibm.scad -
-    both default to 0.0, so v2-faithful output is unchanged. They are
-    DISTINCT from, and do not replace, this family's own custom_v_chars/
-    custom_v_offset: that is one arbitrary character set sharing one
-    offset, this is two independently-valued groups, and neither
-    subsumes the other (you cannot drop "^" and lift "_" by different
-    amounts with a single custom_v group). Applied here with the halign
-    shift rather than in the translate below purely for symmetry with
-    the cylinder family's shift-then-mirror order; mirror([1,0,0]) only
-    negates x, so a y term is mirror-invariant and the two placements
-    are numerically identical."""
+    dx_mm/dy_mm are the character's own nudge (char_overrides - right/up in
+    the glyph's reading frame, snap included). Applied in v2's translate,
+    where its customhalign/customvalign groups went - customhalign was
+    subtracted after the mirror, which is the same as +x before it."""
     face = load_font_face(font_path)
     scale = em_to_mm_scale(font_size_mm, face.units_per_EM)
     contours_mm, advance_mm = get_glyph_contours_and_advance(
@@ -178,21 +170,19 @@ def _text2d_contours(char, font_path, font_size_mm, flatness_tolerance_mm, halig
     # OpenSCAD text()'s own halign, applied INSIDE text() before Text()'s
     # mirror/translate wrapper - alignment_offset with no extra
     # offset params reproduces exactly this (center: -advance/2, left: 0).
-    halign_shift, y_shift = alignment_offset(
-        char, advance_mm, mode=halign,
-        caret_drop_mm=caret_drop_mm, underscore_lift_mm=underscore_lift_mm)
+    halign_shift, y_shift = alignment_offset(char, advance_mm, mode=halign)
     contours_mm = [c + np.array([halign_shift, y_shift]) for c in contours_mm]
     # mirror([1, 0, 0])
     contours_mm = [c * np.array([-1.0, 1.0]) for c in contours_mm]
     # translate([X_Pos_Offset-customhalign, Y_Pos_Offset+customvalign, 0])
-    contours_mm = [c + np.array([x_pos_offset - custom_h_offset, y_pos_offset + custom_v_offset])
+    contours_mm = [c + np.array([x_pos_offset - dx_mm, y_pos_offset + dy_mm])
                    for c in contours_mm]
     return contours_mm
 
 
 def SingleMinkowskiChar(char, longitude, latitude, plat_offset, base_offset,
                         minklongoffset, draft_angle, platendia, font_path, font_size_mm,
-                        custom_h_offset=0.0, custom_v_offset=0.0,
+                        dx_mm=0.0, dy_mm=0.0,
                         flatness_tolerance_mm=None, minkowski_enabled=None):
     """SingleMinkowski() (v2/ibm.scad:553-587) - one struck character:
     build the 2D glyph, extrude to a flat block, carve the platen scallop
@@ -204,10 +194,7 @@ def SingleMinkowskiChar(char, longitude, latitude, plat_offset, base_offset,
     flatness_tolerance_mm = DEFAULT_FLATNESS_TOLERANCE_MM if flatness_tolerance_mm is None else flatness_tolerance_mm
     minkowski_enabled = DEFAULT_MINKOWSKI_ENABLED if minkowski_enabled is None else minkowski_enabled
     contours_mm = _text2d_contours(char, font_path, font_size_mm, flatness_tolerance_mm,
-                                    H_Alignment, X_Pos_Offset, Y_Pos_Offset,
-                                    custom_h_offset, custom_v_offset,
-                                    caret_drop_mm=Align_Caret_Drop_Mm,
-                                    underscore_lift_mm=Align_Underscore_Lift_Mm)
+                                    H_Alignment, X_Pos_Offset, Y_Pos_Offset, dx_mm, dy_mm)
     flat = classify_and_triangulate(contours_mm, struck=True, label=repr(char))
     if flat is None:
         return None  # matches v2 rendering an empty/invisible character (e.g. space)
@@ -334,17 +321,16 @@ def AssembleMinkowski(flatness_tolerance_mm=None, minkowski_enabled=None, draft_
             plat_offset = Platen_Longitude_Offsets[latitude_row]
             base_offset = Baseline_Longitude_Offsets[latitude_row]
             minklongoffset = Minkowski_Longitudinal_Offsets[latitude_row]
-            font_path = FONT2_PATH if char in Font2_Chars else FONT_PATH
-            font_size = Font2_Size if char in Font2_Chars else Font_Size
-            custom_h = CUSTOMHALIGNOFFSET if char in CUSTOMHALIGNCHARS else 0.0
-            custom_v = CUSTOMVALIGNOFFSET if char in CUSTOMVALIGNCHARS else 0.0
+            font_path, font_size = char_overrides.font_for(CHAR_OVERRIDES, char, FONT_PATH, Font_Size)
+            spec = CHAR_OVERRIDES.get(char)
+            dx, dy = (spec.dx_mm, spec.dy_mm) if spec else (0.0, 0.0)
             build_log.progress_start("AssembleMinkowski", n, total,
                                       f"building {char!r} (case={case_int})")
             t0 = time.perf_counter()
             try:
                 mesh = SingleMinkowskiChar(char, longitude, latitude, plat_offset, base_offset,
                                            minklongoffset, draft_angle_deg, Platen_OD,
-                                           font_path, font_size, custom_h, custom_v,
+                                           font_path, font_size, dx, dy,
                                            flatness_tolerance_mm=flatness_tolerance_mm, minkowski_enabled=minkowski_enabled)
             except Exception as e:
                 skipped.append((case_int, char, str(e)))
@@ -688,7 +674,8 @@ def TextGauge(text, cpi):
         if ch == " ":
             continue
         try:
-            m = build_flat_text(ch, DEFAULT_FLATNESS_TOLERANCE_MM, 0.4, font_size_mm=Font_Size, font_path=FONT_PATH)
+            fp, fs = char_overrides.font_for(CHAR_OVERRIDES, ch, FONT_PATH, Font_Size)
+            m = build_flat_text(ch, DEFAULT_FLATNESS_TOLERANCE_MM, 0.4, font_size_mm=fs, font_path=fp)
         except EmptyGlyph:
             continue                     # not in the font - warned after the build
         parts.append(sp.translate(m, [8 + i * 22.0 / cpi, 8, 0]))

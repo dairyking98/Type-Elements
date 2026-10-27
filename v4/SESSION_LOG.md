@@ -8070,3 +8070,90 @@ underscore/function names a star import skips.
   12 tabs, and still back-fills a missing running-config key.
 
 v5/server.py now imports lib/tune_tables instead of tune.
+
+
+## 95. Per-character settings replace the second font (2026-10-26)
+
+**Why:** fixing one character meant global settings. A font missing ¢ (Comic
+Mono on the Blick) needed a second font, its character list, its size; the
+caret, underscore, per sign and punctuation each had their own keys, and the
+Selectric family its own custom_h/v groups. Now a character carries its own
+settings, set from the web app's Layout page by clicking it.
+
+**What:** one config section, `char_overrides:`, keyed by character:
+
+```yaml
+char_overrides:
+  "¢": {font_path: "FreeSerif.ttf", size_mm: 2.5, dy_mm: 0.1}
+  "^": {snap: descender}
+  "⅌": {font_path: "CambriaMath.ttf", size_mm: 1.9, snap: baseline}
+```
+
+- `font_path` / `size_mm`: strike it in another font / size (missing = the
+  main one).
+- `dx_mm` / `dy_mm`: nudge right / up, in the glyph's reading frame (before
+  the mirror).
+- `snap: baseline | descender`: the bottom of its ink on that line, measured
+  in its own font at config load. This generalises `caret_auto_drop` and
+  `per_auto_baseline` to any character.
+
+`lib/char_overrides.py` is the one place it lives: `resolve()` (the table a
+machine uses, snaps measured), `font_for()`, `offsets()` (the new
+`char_offsets` argument of `glyph_poc.alignment_offset`), and `from_legacy()`
+/ `strip_legacy()` / `patch_block()` for conversion and writing.
+
+**Removed:** `font2:` and the per-character `alignment:` keys
+(`modified_left/right_*`, `caret_auto_drop`, `caret_drop_mm`,
+`underscore_lift_mm`, `per_auto_baseline`, `per_raise_mm`, `custom_h/v_*`),
+`glyph_poc.effective_caret_drop_mm` / `effective_per_raise_mm`, and their
+tune_tables rows and field_help entries. type_test.py takes
+`--char-overrides-json` (the resolved table) in place of `--mod-*`,
+`--modified-*`, `--caret-drop-mm`, `--underscore-lift-mm` and
+`--per-raise-mm`; font_coverage.py takes `--char-fonts-json` in place of
+`--font2` / `--font2-chars`.
+
+**Conversion:**
+
+- Masters and built-in profiles were converted in the repo.
+- A running copy converts on load (`migrate_running_config`). The copy as it
+  was is kept as `<name>.running.yaml.pre-char-overrides`.
+- A profile converts on load (`upgrade_values`). A profile from before the
+  caret / per-sign settings existed gets the master defaults written in
+  (caret auto-drop; per sign on the baseline when it uses another font),
+  because the map replaces the whole set rather than leaving keys at the
+  machine's value.
+
+**Verified - same output:** before any edit, all 15 machines were
+fingerprinted: the `--no-minkowski` gate on the master and on the running
+copy, the configured type test, and a type test of
+`^_⅌¼½¾!,.;:)(Hx` (verts, faces, volume, bounds, centre of mass). After the
+change - masters converted, the same old running copies migrated on load -
+every line matches. One exception: the Selectric III special-character
+plate's bottom bound moved from -0.7266 to -0.7267. That is float rounding:
+the caret's drop is now `line - bottom - drop`, not `-(drop + bottom - line)`.
+Migration is idempotent (a second pass changes nothing).
+
+**Gaps closed along the way:** these used to ignore the second font and now
+use each character's own font:
+
+- calibration rings (cylinder, Hammond Split)
+- `export_glyphs.py`
+- the Selectric `TextGauge`
+- the slugs
+
+The Selectric type test now applies `custom_h/v` nudges like the ball does.
+
+**Web app:**
+
+- The Layout page's character card has a font picker, size / nudge sliders,
+  a snap control, and a live preview between H and p
+  (`weight_preview`, which now applies each character's settings).
+- "Type test this row" prints the row the character sits in (`tool type_test`
+  takes `text`).
+- The Font card keeps the caret drop / auto-drop and the underscore lift, as
+  shortcuts to the `^` / `_` entries.
+- The type sample's auto re-render is an "Auto-update" switch beside every
+  type-sample button: Font card, Type test card, Font adjustment, and the
+  character card.
+- tune.py (TUI) has no editor for the map. Edit the YAML, or use the web app.
+  Its type test and coverage check read the map.

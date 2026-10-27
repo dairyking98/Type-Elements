@@ -15,6 +15,7 @@ an in-memory filesystem in the browser.
 Reuses v4's lib/tune_tables.py (tune.py's field tables, comment-preserving
 YAML patchers, running-config migration) - no logic is copied from v4.
 """
+import json
 import os
 import re
 import shutil
@@ -56,6 +57,7 @@ configure()
 
 from lib import tune_tables as tune  # noqa: E402
 import font_coverage  # noqa: E402
+import char_overrides  # noqa: E402
 from lib import font_profiles  # noqa: E402
 from lib.layouts import (LAYOUT_PRESETS_BY_MACHINE, LAYOUT_PRESET_BASELINE_ROW_BY_MACHINE,  # noqa: E402
                          LAYOUT_PRESET_HEMISPHERE_MAP_BY_MACHINE, LAYOUT_PICKER_HELP)
@@ -583,58 +585,72 @@ def _local_font_replacement(path):
 
 
 def _substitute_local_fonts(machine, cfg):
-    """Patch missing fonts in the running copy (see above). Returns the
-    swaps still in place: [{key, label, from, to, kind}]."""
-    import json as _json
+    """Patch missing fonts in the running copy (see above) - the font
+    fields, and each char_overrides entry's own font (keyed "char:<c>").
+    Returns the swaps still in place: [{key, label, from, to, kind}]."""
     _master, running = paths(machine)
     wanted_path = os.path.splitext(running)[0] + ".fonts_wanted.json"
     try:
         with open(wanted_path, encoding="utf-8") as fh:
-            wanted = _json.load(fh)
+            wanted = json.load(fh)
     except (OSError, ValueError):
         wanted = {}
-    before = _json.dumps(wanted, sort_keys=True)
+    before = json.dumps(wanted, sort_keys=True)
     subs, patches = [], {}
+
+    def swap(key, label, v):
+        """The font to use in place of v (a new value, or None to leave it)."""
+        w = wanted.get(key)
+        if not os.path.isfile(os.path.expanduser(v)):
+            w = {"from": v, "to": None}
+        elif not w or w.get("to") != v:
+            wanted.pop(key, None)                        # chosen on purpose
+            return None
+        if os.path.isfile(os.path.expanduser(w["from"])):
+            to, kind = w["from"], None                   # the real font is back
+        else:
+            r = _local_font_replacement(w["from"])
+            if not r:
+                return None                              # nothing to offer: the build will say which file is missing
+            to, kind = r
+        if kind is None:
+            wanted.pop(key, None)
+        else:
+            w["to"] = to
+            wanted[key] = w
+            subs.append({"key": key, "label": label, "from": w["from"], "to": to, "kind": kind})
+        return to if to != v else None
+
     for s in schema(machine, cfg):
         for f in s["fields"]:
             key, v = f["key"], f["value"]
-            if key not in FONT_FIELD_KEYS or not isinstance(v, str) or not v:
-                continue
-            w = wanted.get(key)
-            if not os.path.isfile(os.path.expanduser(v)):
-                w = {"from": v, "to": None}
-            elif not w or w.get("to") != v:
-                wanted.pop(key, None)                    # chosen on purpose
-                continue
-            if os.path.isfile(os.path.expanduser(w["from"])):
-                to, kind = w["from"], None               # the real font is back
-            else:
-                r = _local_font_replacement(w["from"])
-                if not r:
-                    continue                             # nothing to offer: the build will say which file is missing
-                to, kind = r
-            if to != v:
-                patches[key] = to
-            if kind is None:
-                wanted.pop(key, None)
-                continue
-            w["to"] = to
-            wanted[key] = w
-            subs.append({"key": key, "label": f["label"], "from": w["from"], "to": to, "kind": kind})
-    if patches:
+            if key in FONT_FIELD_KEYS and isinstance(v, str) and v:
+                to = swap(key, f["label"], v)
+                if to:
+                    patches[key] = to
+    overrides = char_overrides.entries(cfg)
+    moved = False
+    for c, e in overrides.items():
+        if e.get("font_path"):
+            to = swap("char:" + c, f"Font for {c}", e["font_path"])
+            if to:
+                e["font_path"], moved = to, True
+    if patches or moved:
         with open(running, encoding="utf-8") as fh:
             text = fh.read()
         for key, to in patches.items():
             text = tune.patch_yaml_value(text, key, to)
+        if moved:
+            text = char_overrides.patch_block(text, overrides)
         with open(running, "w", encoding="utf-8") as fh:
             fh.write(text)
-    if _json.dumps(wanted, sort_keys=True) != before:
+    if json.dumps(wanted, sort_keys=True) != before:
         with open(wanted_path, "w", encoding="utf-8") as fh:
-            _json.dump(wanted, fh)
+            json.dump(wanted, fh)
     return subs
 
 
-FONT_FIELD_KEYS = ("path", "font2_path", "font_path", "label_font_path", "legend_font_path",
+FONT_FIELD_KEYS = ("path", "font_path", "label_font_path", "legend_font_path",
                    "label_font_override", "label_no_font_override")
 
 
@@ -669,9 +685,10 @@ def get_config(machine):
 
 
 def put_config(machine, body):
-    """body: {"values": {key: value}, "rows": [..]?}. Scalars go through
-    tune.patch_yaml_value (bare-key match, same as tune.py); layout rows
-    through tune.patch_yaml_rows."""
+    """body: {"values": {key: value}, "rows": [..]?, "char_overrides": {..}?}.
+    Scalars go through tune.patch_yaml_value (bare-key match, same as
+    tune.py); layout rows through tune.patch_yaml_rows; the per-character
+    map, whole, through char_overrides.patch_block."""
     cfg, text, _ = load_running(machine)
     _master, running = paths(machine)
     types = {f["key"]: (f["type"], f["path"]) for s in schema(machine, cfg) for f in s["fields"]}
@@ -727,6 +744,11 @@ def put_config(machine, body):
                         text = tune.patch_yaml_inline_list(text, key, seeds)
             elif "modify_glyphs" in lay:
                 text = tune.patch_yaml_value(text, "modify_glyphs", True)
+    if body.get("char_overrides") is not None:
+        new = char_overrides.clean(body["char_overrides"])
+        if new != char_overrides.clean(cfg.get(char_overrides.SECTION)):
+            text = char_overrides.patch_block(text, new)
+            changed += 1
     if changed:
         with open(running, "w", encoding="utf-8") as f:
             f.write(text)
@@ -1017,27 +1039,32 @@ def _geom_svg(geom):
 
 
 def weight_preview(body):
-    """Font adjustment's live preview: each character of `text` before and
-    after glyph_poc.adjust_weight, as the build would thin/thicken it -
-    un-mirrored (as printed), mm, y up. The font, size and second font come
-    from the machine's saved settings unless the body overrides them (the
-    page sends its unsaved values)."""
+    """Font adjustment's live preview, and the Layout page's character
+    preview: each character of `text` before and after glyph_poc.
+    adjust_weight, as the build would thin/thicken it - in its own font and
+    size and nudged by its char_overrides entry, the way the element places
+    it - un-mirrored (as printed), mm, y up. Font, size and char_overrides
+    come from the machine's saved settings unless the body overrides them
+    (the page sends its unsaved values)."""
     import glyph_poc
     machine = body.get("machine")
-    v = {}
+    v, cfg = {}, {}
     if machine:
         cfg, _t, _m = load_running(machine)
         v = {f["key"]: f["value"] for s in schema(machine, cfg) for f in s["fields"]}
-    def size_of(mm_key, cap_key):
-        val = body.get(mm_key, v.get(mm_key))
-        if val is None and v.get(cap_key) is not None:
-            val = float(v[cap_key]) / 2.834
-        return float(val or 3.0)
+    size = body.get("size_mm", v.get("size_mm"))
+    if size is None and v.get("composer_cap_height") is not None:
+        size = float(v["composer_cap_height"]) / 2.834
+    size = float(size or 3.0)
     font = os.path.expanduser(str(body.get("font") or v.get("path") or ""))
-    size = size_of("size_mm", "composer_cap_height")
-    font2 = os.path.expanduser(str(body.get("font2") or v.get("font2_path") or "")) or font
-    font2_chars = body.get("font2_chars", v.get("font2_chars")) or ""
-    size2 = size_of("font2_size_mm", "font2_composer_cap_height") if font2_chars else size
+    overrides = body["char_overrides"] if "char_overrides" in body else cfg.get(char_overrides.SECTION)
+    overrides = {c: {**e, **({"font_path": os.path.expanduser(e["font_path"])} if e.get("font_path") else {})}
+                 for c, e in char_overrides.clean(overrides).items()}
+    text = str(body.get("text") or "")[:40]
+    for fp in {font} | {e["font_path"] for c, e in overrides.items() if e.get("font_path") and c in text}:
+        if not allowed_font(fp):
+            raise EngineError(404, f"font not available: {os.path.basename(fp)}")
+    table = char_overrides.resolve({char_overrides.SECTION: {c: e for c, e in overrides.items() if c in text}}, font, size)
     w = glyph_poc.weight_settings({"font_adjust": {k: body.get(k) for k in
                                                    ("weight_offset_mm", "weight_algorithm", "weight_join", "weight_mitre_limit",
                                                     "skeleton_vertical_weight", "skeleton_horizontal_weight")}})
@@ -1047,13 +1074,14 @@ def weight_preview(body):
         return glyph_poc.offset_geometry(geom, w["offset_mm"], algorithm, w["join"], w["mitre_limit"],
                                          w["v_weight"], w["h_weight"])
     out, x = [], 0.0
-    for ch in str(body.get("text") or "")[:40]:
-        fp, fs = (font2, size2) if ch in font2_chars else (font, size)
-        if not allowed_font(fp):
-            raise EngineError(404, f"font not available: {os.path.basename(fp)}")
+    for ch in text:
+        fp, fs = char_overrides.font_for(table, ch, font, size)
+        spec = table.get(ch)
         face = glyph_poc.load_font_face(fp)
         scale = glyph_poc.em_to_mm_scale(fs, face.units_per_EM)
         contours, adv = glyph_poc.get_glyph_contours_and_advance(ch, 0.01, scale, font_path=fp)
+        if spec and (spec.dx_mm or spec.dy_mm):
+            contours = [c + (spec.dx_mm, spec.dy_mm) for c in contours]
         before = glyph_poc.compose_glyph_polygon(contours) if contours else None
         after, gone, others = before, False, {}
         if before is not None and w["offset_mm"]:
@@ -1063,29 +1091,35 @@ def weight_preview(body):
                 others = {a: _geom_svg(moved(before, a)) for a in glyph_poc.WEIGHT_ALGORITHMS if a != w["algorithm"]}
         out.append({"char": ch, "x": round(x, 3), "adv": round(adv, 3), "before": _geom_svg(before),
                     "after": "" if gone else _geom_svg(after), "gone": gone, "others": others,
+                    "missing": face.get_char_index(ord(ch)) == 0 and not ch.isspace(),
                     "area_before": round(before.area, 4) if before is not None else 0,
                     "area_after": 0 if gone or after is None else round(after.area, 4)})
         x += adv
     face = glyph_poc.load_font_face(font) if allowed_font(font) else None
-    asc = desc = None
+    asc = desc = line = None
     if face is not None:
         sc = glyph_poc.em_to_mm_scale(size, face.units_per_EM)
         asc, desc = face.ascender * sc, face.descender * sc
-    return {"glyphs": out, "width": round(x, 3), "ascender": asc, "descender": desc, "size_mm": size, **w}
+        if body.get("lines"):
+            line = glyph_poc.font_descender_mm(font, size)
+    return {"glyphs": out, "width": round(x, 3), "ascender": asc, "descender": desc, "descender_line": line,
+            "size_mm": size, **w}
 
 
 def glyphs(body):
-    """Per-character status of `chars` in `font` (font2 for font2_chars),
-    plus the font's unused glyphs - font_coverage's own checks."""
+    """Per-character status of `chars` - each in its own font (char_fonts:
+    {char: path}, else `font`) - plus the unused glyphs of `unused_for`
+    (default `font`): font_coverage's own checks."""
     font = os.path.expanduser(body.get("font") or "")
     chars = list(dict.fromkeys(body.get("chars") or ""))
-    font2 = os.path.expanduser(body.get("font2") or "") or font
-    font2_chars = body.get("font2_chars") or ""
-    status, spare = {}, {}
-    for path in {font, font2}:
+    char_fonts = {c: os.path.expanduser(p) for c, p in (body.get("char_fonts") or {}).items() if p}
+    by_path = {}
+    for c in chars:
+        by_path.setdefault(char_fonts.get(c) or font, []).append(c)
+    status = {}
+    for path, mine in by_path.items():
         if not path:
             continue
-        mine = [c for c in chars if (font2 if c in font2_chars else font) == path]
         if not os.path.isfile(path):
             status.update({c: "missing" for c in mine})
             continue
@@ -1093,8 +1127,8 @@ def glyphs(body):
         status.update({c: "ok" for c in r.get("ok", [])})
         status.update({c: "missing" for c in r.get("missing", [])})
         status.update({c: "blank" for c in r.get("blank", [])})
-        if path == font:
-            spare = font_coverage.unused_glyphs(path, chars)
+    spare_font = os.path.expanduser(body.get("unused_for") or "") or font
+    spare = font_coverage.unused_glyphs(spare_font, chars) if spare_font and os.path.isfile(spare_font) else {}
     return {"status": status, "unused": spare}
 
 
@@ -1146,13 +1180,14 @@ def output_path(cfg, suffix=None):
     return p if suffix is None else os.path.splitext(p)[0] + suffix
 
 
-def type_test_command(machine, cfg):
+def type_test_command(machine, cfg, text=None):
     """Mirrors tune.py's action_render_type_test flag-for-flag, reading the
-    saved running config."""
+    saved running config. `text` (optional) replaces the configured type
+    test text - the Layout page renders the row a character sits in."""
     _master, running = paths(machine)
     v = {f["key"]: f["value"] for s in schema(machine, cfg) for f in s["fields"]}
     tt = cfg.get("type_test") or {}
-    text = str(tt.get("text") or "").strip("\n")
+    text = str(text if text else tt.get("text") or "").strip("\n")
     if not text.strip():
         raise EngineError(400, "type test text is empty")
     size = v.get("size_mm")
@@ -1161,27 +1196,14 @@ def type_test_command(machine, cfg):
     cmd = [sys.executable, os.path.join(V4, "type_test.py"), text,
            "--cpi", str(tt.get("cpi", 10.0)), "--lpi", str(tt.get("lpi", 6.0)),
            "--font-path", str(v.get("path")), "--font-size-mm", str(size)]
-    flags = {"mode": "--align-mode", "center_offset_mm": "--center-offset-mm", "left_offset_mm": "--left-offset-mm",
-             "modified_left_offset_mm": "--modified-left-offset-mm", "modified_right_offset_mm": "--modified-right-offset-mm",
-             "underscore_lift_mm": "--underscore-lift-mm"}
+    flags = {"mode": "--align-mode", "center_offset_mm": "--center-offset-mm", "left_offset_mm": "--left-offset-mm"}
     for key, flag in flags.items():
         if v.get(key) is not None:
             cmd += [flag, str(v[key])]
-    if "caret_drop_mm" in v:   # the total, auto-drop included - same as the element gets
-        import glyph_poc
-        cmd += ["--caret-drop-mm", f"{glyph_poc.effective_caret_drop_mm(cfg):.4f}"]
-    if "per_auto_baseline" in v or "per_raise_mm" in v:   # the per sign, as the element places it
-        import glyph_poc
-        cmd += ["--per-raise-mm", f"{glyph_poc.effective_per_raise_mm(cfg):.4f}"]
-    for key, flag in (("modified_left_chars", "--modified-left-chars"), ("modified_right_chars", "--modified-right-chars")):
-        if v.get(key) is not None:
-            cmd.append(f"{flag}={v[key]}")
-    if v.get("font2_chars"):
-        f2size = v.get("font2_size_mm")
-        if f2size is None and v.get("font2_composer_cap_height") is not None:
-            f2size = float(v["font2_composer_cap_height"]) / 2.834
-        cmd += [f"--mod-chars={v['font2_chars']}", "--mod-font-path", str(v.get("font2_path") or v.get("path")),
-                "--mod-font-size-mm", str(f2size)]
+    # each character's own font, size and nudge, snaps measured - as the element gets them
+    table = char_overrides.resolve(cfg, v.get("path"), float(size))
+    if table:
+        cmd.append("--char-overrides-json=" + char_overrides.to_json(table))
     if machine == "selectric_composer":
         cmd += ["--composer-config", running]
     import glyph_poc
@@ -1227,7 +1249,8 @@ def save_copy(machine, body=None):
 # Every download carries the settings it was built from: the running config
 # exactly as saved (so the file loads straight back in, here or in tune.py)
 # under a header of what a reader can't see in the YAML itself - when, what
-# was built, the caret's total raise, and a fingerprint of each font file so
+# was built, where each character with its own settings landed (dx, dy -
+# snaps measured), and a fingerprint of each font file so
 # a rebuild can tell it has the same font, not just one with the same name.
 
 SETTINGS_TAG = "# te-settings: "
@@ -1245,17 +1268,24 @@ def _font_fingerprint(path):
 def settings_file(machine, body=None):
     """{name, text}: the running config as a self-describing settings file."""
     import json
-    import glyph_poc
     body = body or {}
     cfg, text, _m = load_running(machine)
-    fonts = {}
+    fonts, v = {}, {}
     for s in schema(machine, cfg):
         for f in s["fields"]:
-            if f["key"] in ("path", "font2_path", "font_path", "label_font_path", "legend_font_path", "label_font_override", "label_no_font_override") and f["value"]:
+            v[f["key"]] = f["value"]
+            if f["key"] in FONT_FIELD_KEYS and f["value"]:
                 fonts[f["key"]] = {"file": os.path.basename(str(f["value"])), "sha256_16": _font_fingerprint(str(f["value"]))}
+    for c, e in char_overrides.entries(cfg).items():
+        if e.get("font_path"):
+            fonts["char:" + c] = {"file": os.path.basename(e["font_path"]), "sha256_16": _font_fingerprint(e["font_path"])}
+    size = v.get("size_mm") if v.get("size_mm") is not None else float(v.get("composer_cap_height") or 0) / 2.834
+    # where each character with its own settings ended up - snaps measured
+    placed = {c: [round(sp.dx_mm, 4), round(sp.dy_mm, 4)]
+              for c, sp in char_overrides.resolve(cfg, v.get("path"), size).items()} if v.get("path") and size else {}
     meta = {"machine": machine, "saved": datetime.now().isoformat(timespec="seconds"),
             "build": body.get("last_build"), "engine": body.get("engine"), "app": body.get("app"),
-            "caret_drop_total_mm": round(glyph_poc.effective_caret_drop_mm(cfg), 4), "fonts": fonts}
+            "char_offsets_mm": placed, "fonts": fonts}
     if body.get("font_stand_ins"):     # browser: which of these fonts stand in for one the user doesn't have here
         meta["font_stand_ins"] = body["font_stand_ins"]
     head = ("# Type Elements settings - load this file back with Open config > Load a settings file\n"
@@ -1291,7 +1321,10 @@ def _profiles_root():
 
 
 def profile_field_paths(machine):
-    return [list(f[1]) for f in tune.SECTIONS_BY_MACHINE.get(machine, {}).get("Font & Alignment", [])]
+    """The Font & Alignment table's paths, plus the per-character map - a
+    font's fixes (a ¢ from another font, a dropped caret) travel with it."""
+    return ([list(f[1]) for f in tune.SECTIONS_BY_MACHINE.get(machine, {}).get("Font & Alignment", [])]
+            + [list(tune.CHAR_OVERRIDES_PATH)])
 
 
 def _profile_entries(machine):
@@ -1307,21 +1340,35 @@ def _profile_entries(machine):
     return sorted(mine + builtin, key=lambda e: e[0].lower())
 
 
+def _profile_values(values, font_aliases=None):
+    """Profile values as compared and saved: font paths through the browser's
+    stand-in aliases (char_overrides' own font paths too), the per-character
+    map normalised so a profile and a config holding the same entries match."""
+    def alias(v):
+        return font_aliases.get(v, v) if font_aliases and isinstance(v, str) else v
+    out = {}
+    for k, v in values.items():
+        if k == char_overrides.SECTION:
+            v = {c: {**e, **({"font_path": alias(e["font_path"])} if e.get("font_path") else {})}
+                 for c, e in char_overrides.clean(v).items()}
+        out[k] = alias(v)
+    return out
+
+
 def profiles(machine, font_aliases=None):
     """font_aliases {path in the config: path it stands in for} - the browser
     engine's font stand-ins, so a profile still reads as active when the
     config holds this browser's copy of the profile's font."""
     cfg, _t, _m = load_running(machine)
     paths_ = profile_field_paths(machine)
-    current = font_profiles.collect_from_config(cfg, paths_)
-    if font_aliases:
-        current = {k: font_aliases.get(v, v) if isinstance(v, str) else v for k, v in current.items()}
+    current = _profile_values(font_profiles.collect_from_config(cfg, paths_), font_aliases)
     out = []
     for name, path, builtin in _profile_entries(machine):
         _n, values = font_profiles.load_profile(path)
         applied, aliased, skipped, unset = font_profiles.apply_to(values, paths_)
         merged = {**applied, **{k: v for k, (v, _src) in aliased.items()}}
-        active = bool(merged) and all(current.get(k) == v for k, v in merged.items())
+        mine = _profile_values(merged)
+        active = bool(merged) and all(current.get(k) == v for k, v in mine.items())
         out.append({"name": name, "values": merged, "skipped": skipped, "unset": unset, "active": active,
                     "builtin": builtin})
     return out
@@ -1337,9 +1384,7 @@ def profile_save(machine, body, font_aliases=None):
     name = (body.get("name") or "").strip()
     if not name:
         raise EngineError(400, "profile needs a name")
-    values = font_profiles.collect_from_config(cfg, profile_field_paths(machine))
-    if font_aliases:
-        values = {k: font_aliases.get(v, v) if isinstance(v, str) else v for k, v in values.items()}
+    values = _profile_values(font_profiles.collect_from_config(cfg, profile_field_paths(machine)), font_aliases)
     font_profiles.save_profile(_profiles_root(), name, values, saved_from=machine)
     return profiles(machine)
 
@@ -1368,7 +1413,7 @@ def tool_command(machine, body):
     _master, running = paths(machine)
     name = body.get("tool")
     if name == "type_test":
-        return type_test_command(machine, cfg)
+        return type_test_command(machine, cfg, body.get("text"))
     if name == "legend":
         return [sys.executable, os.path.join(V4, "generate_legend.py"), running]
     if name in ("coverage", "coverage_current"):
@@ -1382,10 +1427,10 @@ def tool_command(machine, body):
         if name == "coverage_current":
             v = {f["key"]: f["value"] for s in schema(machine, cfg) for f in s["fields"]}
             cmd += ["--font", os.path.expanduser(str(v.get("path") or ""))]
-            if v.get("font2_chars"):
-                cmd += ["--font2-chars=" + v["font2_chars"]]
-                if v.get("font2_path"):
-                    cmd += ["--font2", os.path.expanduser(v["font2_path"])]
+            char_fonts = {c: os.path.expanduser(e["font_path"])
+                          for c, e in char_overrides.entries(cfg).items() if e.get("font_path")}
+            if char_fonts:
+                cmd += ["--char-fonts-json=" + json.dumps(char_fonts, ensure_ascii=False)]
         if body.get("deep"):
             cmd.append("--deep")
         return cmd

@@ -26,11 +26,11 @@ USER_FONTS = "/persist/fonts"
 # session only, as they're needed - a whole font library is too big to keep
 # in browser storage, and the folder itself is re-read on every visit
 SYNCED = "/fonts/synced"
-FONT_KEYS = ("path", "font2_path", "font_path", "label_font_path", "legend_font_path", "label_font_override", "label_no_font_override")
 FONT_EXTS = (".ttf", ".otf", ".ttc", ".otc")
 
 sys.path[:0] = ["/shim", "/v5", "/v4/lib", "/v4"]
 import engine_core as core  # noqa: E402
+FONT_KEYS = core.FONT_FIELD_KEYS
 
 core.configure(v4_dir="/v4", running_dir="/persist/running", profiles_dir="/persist/profiles")
 core.SUBSTITUTE_MISSING_FONTS = False   # this engine substitutes its own way (get_config below)
@@ -204,6 +204,13 @@ def import_settings(body):
                     v = sec.get(key)
                     if isinstance(v, str) and os.path.basename(v) in stand_ins:
                         text = core.tune.patch_yaml_value(text, key, stand_ins[os.path.basename(v)])
+            overrides = core.char_overrides.entries(cfg)
+            back = False
+            for e in overrides.values():
+                if e.get("font_path") and os.path.basename(e["font_path"]) in stand_ins:
+                    e["font_path"], back = stand_ins[os.path.basename(e["font_path"])], True
+            if back:
+                text = core.char_overrides.patch_block(text, overrides)
             break
     return core.import_settings({"text": text})
 
@@ -251,29 +258,44 @@ def get_config(machine):
         wanted = {}
     before = json.dumps(wanted, sort_keys=True)
     subs, patches = [], {}
+
+    def swap(key, label, v):
+        """The font to use in place of v (a new value, or None to leave it)."""
+        w = wanted.get(key)
+        if not os.path.isfile(os.path.expanduser(v)):
+            w = wanted[key] = {"from": v, "to": None}
+        elif not w or w.get("to") != v:
+            wanted.pop(key, None)                        # the user chose this font themselves
+            return None
+        to = _replacement(w["from"])
+        w["to"] = to
+        kind = ("yours" if to.startswith((USER_FONTS + "/", SYNCED + "/")) else
+                "bundled" if os.path.basename(to) == os.path.basename(w["from"]) else "stand-in")
+        subs.append({"key": key, "label": label, "from": w["from"], "to": to, "kind": kind})
+        return to if to != v else None
+
     for s in doc["schema"]:
         for f in s["fields"]:
             key, v = f["key"], f["value"]
-            if key not in FONT_KEYS or not isinstance(v, str) or not v:
-                continue
-            w = wanted.get(key)
-            if not os.path.isfile(os.path.expanduser(v)):
-                w = wanted[key] = {"from": v, "to": None}
-            elif not w or w.get("to") != v:
-                wanted.pop(key, None)                    # the user chose this font themselves
-                continue
-            to = _replacement(w["from"])
-            if to != v:
-                patches[key] = to
-            w["to"] = to
-            kind = ("yours" if to.startswith((USER_FONTS + "/", SYNCED + "/")) else
-                    "bundled" if os.path.basename(to) == os.path.basename(w["from"]) else "stand-in")
-            subs.append({"key": key, "label": f["label"], "from": w["from"], "to": to, "kind": kind})
-    if patches:
+            if key in FONT_KEYS and isinstance(v, str) and v:
+                to = swap(key, f["label"], v)
+                if to:
+                    patches[key] = to
+    # each character's own font (char_overrides), keyed "char:<c>"
+    overrides = core.char_overrides.entries(doc["cfg"])
+    moved = False
+    for c, e in overrides.items():
+        if e.get("font_path"):
+            to = swap("char:" + c, f"Font for {c}", e["font_path"])
+            if to:
+                e["font_path"], moved = to, True
+    if patches or moved:
         with open(running, encoding="utf-8") as fh:
             text = fh.read()
         for key, to in patches.items():
             text = core.tune.patch_yaml_value(text, key, to)
+        if moved:
+            text = core.char_overrides.patch_block(text, overrides)
         with open(running, "w", encoding="utf-8") as fh:
             fh.write(text)
         doc = core.get_config(machine)

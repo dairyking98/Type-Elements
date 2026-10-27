@@ -135,17 +135,7 @@ SECTIONS_COMMON = {
         ("mode", ["alignment", "mode"], str, "Align mode", '"center" or "left".'),
         ("center_offset_mm", ["alignment", "center_offset_mm"], float, "Center offset (mm)", ""),
         ("left_offset_mm", ["alignment", "left_offset_mm"], float, "Left offset (mm)", ""),
-        ("modified_left_chars", ["alignment", "modified_left_chars"], str, "Modified-left chars", "Chars getting an extra left shift."),
-        ("modified_left_offset_mm", ["alignment", "modified_left_offset_mm"], float, "Modified-left offset (mm)", ""),
-        ("modified_right_chars", ["alignment", "modified_right_chars"], str, "Modified-right chars", "Chars getting an extra right shift."),
-        ("modified_right_offset_mm", ["alignment", "modified_right_offset_mm"], float, "Modified-right offset (mm)", ""),
-        ("caret_auto_drop", ["alignment", "caret_auto_drop"], bool, "Auto-drop caret",
-         "Puts the bottom of \"^\" on the font's descender line (the bottom of p q g j y) - the low caret of a struck typewriter face. Caret drop below adds to it."),
-        ("caret_drop_mm", ["alignment", "caret_drop_mm"], float, "Caret drop (mm)",
-         "Moves \"^\" down (negative = up), on top of auto-drop if that is on. Fonts draw U+005E up near cap height, where it doubles as the circumflex accent; a struck typewriter caret sits low."),
         DRAFT_ANGLE_FIELD,
-        ("underscore_lift_mm", ["alignment", "underscore_lift_mm"], float, "Underscore lift (mm)",
-         "Shifts \"_\" up. Many TTFs sink U+005F below the baseline to clear descenders, which drops it out of the struck character cell. 0 = use the font's own position."),
     ],
     "Calibration": [
         ("test_char", ["calibration", "test_char"], str, "Test character",
@@ -197,11 +187,10 @@ CLIP_TO_CELL_FIELD = (
     "cannot bleed into the neighbouring character. Leave off for a plain element "
     "where the merged skirts stay buried in the wall anyway.")
 
-# SECTIONS_COMMON's Font & Alignment plus the two features only the
-# cylinder family and Hammond implement: a secondary font (font2:) and
-# per-slot draft clipping. Deliberately NOT in SECTIONS_COMMON - the
-# slug family shares that table and has neither, and a field whose
-# config path does not exist raises rather than degrading.
+# Per-slot draft clipping - only the cylinder family and Hammond have it.
+# Deliberately NOT in SECTIONS_COMMON - the slug family shares that table
+# and lacks it, and a field whose config path does not exist raises rather
+# than degrading.
 QUALITY_FIELDS_BLICKPOSTAL = [
     ("flatness_tolerance_mm", ["build", "flatness_tolerance_mm"], float, "Flatness tolerance (mm)", "Max allowed deviation between the flattened glyph outline and the true curve - smaller = more points/slower, larger = fewer points/faster."),
     ("pre_minkowski_char_height_mm", ["build", "pre_minkowski_char_height_mm"], float, "Pre-Minkowski glyph height (mm)",
@@ -870,42 +859,22 @@ SECTION_TARGETS = {
 # Like draft_angle_deg elsewhere, whether the draft actually RUNS is never
 # a config toggle (Quick Preview always skips it, Render always applies
 # it - see tune.py's _run_build) - only its angle/height are tunable here.
-FONT_FIELDS_CYLINDER = (
-    SECTIONS_COMMON["Font & Alignment"]
-    + [
-        ("font2_path", ["font2", "font2_path"], str, "Font 2 path",
-         "Secondary font for the characters listed below - blank uses the main font."),
-            ("font2_size_mm", ["font2", "font2_size_mm"], float, "Font 2 size (mm)",
-         "0 uses the main font size."),
-            ("font2_chars", ["font2", "font2_chars"], str, "Font 2 chars",
-         "Characters struck in font 2 instead of the main font. Useful where a typewriter face lacks fractions, currency or a whole script."),
-    ]
-    )
+#
+# Per-character settings (a character's own font/size/nudge/snap, which
+# replaced font2: and the per-character alignment keys) are not a field
+# here: they are one char_overrides map, edited on the web app's Layout
+# page or in the YAML (lib/char_overrides.py). They still travel with a
+# font profile - CHAR_OVERRIDES_PATH below.
+FONT_FIELDS_CYLINDER = SECTIONS_COMMON["Font & Alignment"]
+CHAR_OVERRIDES_PATH = ["char_overrides"]
 
 FONT_FIELDS_HAMMOND_SPLIT = [
     ("path", ["font", "path"], str, "Font path", "TrueType font for the struck characters (Type_Face)."),
     ("size_mm", ["font", "size_mm"], float, "Font size (mm)", "Type_Size - em-square size."),
-    ("font2_chars", ["font2", "font2_chars"], str, "Font 2 chars", "v2 Char_Mod - characters that use font 2 instead of the main font."),
-    ("font2_path", ["font2", "font2_path"], str, "Font 2 path", "v2 Char_Mod_Font."),
-    ("font2_size_mm", ["font2", "font2_size_mm"], float, "Font 2 size (mm)", "v2 Char_Mod_Size."),
     ("mode", ["alignment", "mode"], str, "Align mode", '"center" or "left".'),
     ("center_offset_mm", ["alignment", "center_offset_mm"], float, "Center offset (mm)", ""),
     ("left_offset_mm", ["alignment", "left_offset_mm"], float, "Left offset (mm)", ""),
-    ("modified_left_chars", ["alignment", "modified_left_chars"], str, "Modified-left chars", "Chars getting an extra left shift."),
-    ("modified_left_offset_mm", ["alignment", "modified_left_offset_mm"], float, "Modified-left offset (mm)", ""),
-    ("modified_right_chars", ["alignment", "modified_right_chars"], str, "Modified-right chars", "Chars getting an extra right shift."),
-    ("modified_right_offset_mm", ["alignment", "modified_right_offset_mm"], float, "Modified-right offset (mm)", ""),
-    ("caret_auto_drop", ["alignment", "caret_auto_drop"], bool, "Auto-drop caret",
-     "Puts the bottom of \"^\" on the font's descender line (the bottom of p q g j y) - the low caret of a struck typewriter face. Caret drop below adds to it."),
-    ("caret_drop_mm", ["alignment", "caret_drop_mm"], float, "Caret drop (mm)",
-     "Moves \"^\" down (negative = up), on top of auto-drop if that is on. Fonts draw U+005E up near cap height, where it doubles as the circumflex accent; a struck typewriter caret sits low."),
     DRAFT_ANGLE_FIELD,
-    ("underscore_lift_mm", ["alignment", "underscore_lift_mm"], float, "Underscore lift (mm)",
-     "Shifts \"_\" up. Many TTFs sink U+005F below the baseline to clear descenders, which drops it out of the struck character cell. 0 = use the font's own position."),
-    ("per_auto_baseline", ["alignment", "per_auto_baseline"], bool, "Auto-align \u214c to baseline",
-     "Sits the bottom of the per sign on the baseline, whatever font and size it is struck in. \u214c raise below adds to it."),
-    ("per_raise_mm", ["alignment", "per_raise_mm"], float, "\u214c raise (mm)",
-     "Moves the per sign up (negative = down), on top of auto-align if that is on."),
 ]
 
 # Logo (v2's real name) is a whole-string engraved label (two lines, read
@@ -1010,53 +979,28 @@ ELEMENT_FIELDS_HAMMOND_SPLIT = [
 FONT_FIELDS_SELECTRIC12 = [
     ("path", ["font", "path"], str, "Font path", "TrueType font for the struck characters."),
     ("size_mm", ["font", "size_mm"], float, "Font size (mm)", "Direct point size (v2 Font_Size), not Composer's cap-height convention."),
-    ("font2_path", ["font2", "font2_path"], str, "Font 2 path", "Secondary font for font2_chars below."),
-    ("font2_size_mm", ["font2", "font2_size_mm"], float, "Font 2 size (mm)", ""),
-    ("font2_chars", ["font2", "font2_chars"], str, "Font 2 chars", "Characters that use font2 instead of font."),
     ("mode", ["alignment", "mode"], str, "Align mode", '"center" or "left" (v2 H_Alignment).'),
     ("x_pos_offset", ["alignment", "x_pos_offset"], float, "X position offset (mm)", "v2 X_Pos_Offset."),
     ("y_pos_offset", ["alignment", "y_pos_offset"], float, "Y position offset (mm)", "v2 Y_Pos_Offset."),
-    ("custom_h_chars", ["alignment", "custom_h_chars"], str, "Custom H-align chars", "Get an extra horizontal offset (below)."),
-    ("custom_h_offset", ["alignment", "custom_h_offset"], float, "Custom H-align offset (mm)", ""),
-    ("custom_v_chars", ["alignment", "custom_v_chars"], str, "Custom V-align chars", "Get an extra vertical offset (below)."),
-    ("custom_v_offset", ["alignment", "custom_v_offset"], float, "Custom V-align offset (mm)", ""),
-    ("caret_auto_drop", ["alignment", "caret_auto_drop"], bool, "Auto-drop caret",
-     "Puts the bottom of \"^\" on the font's descender line (the bottom of p q g j y) - the low caret of a struck typewriter face. Caret drop below adds to it."),
-    ("caret_drop_mm", ["alignment", "caret_drop_mm"], float, "Caret drop (mm)",
-     "Moves \"^\" down (negative = up), on top of auto-drop if that is on. Fonts draw U+005E up near cap height, where it doubles as the circumflex accent; a struck typewriter caret sits low."),
     DRAFT_ANGLE_FIELD,
-    ("underscore_lift_mm", ["alignment", "underscore_lift_mm"], float, "Underscore lift (mm)",
-     "Shifts \"_\" up. Many TTFs sink U+005F below the baseline to clear descenders, which drops it out of the struck character cell. 0 = use the font's own position."),
 ]
 
 # Composer-only: sizes type by CAP HEIGHT (font.composer_cap_height/2.834
 # = Font_Size_Selected, v2's own fixed conversion, ibm.scad:186,190) - not
-# direct point size like Selectric I/II & III. custom_h_chars is
-# especially print-critical here - see config/selectric_composer.yaml's
-# header comment (explicit user directive on alignment fidelity).
+# direct point size like Selectric I/II & III. Per-character nudges
+# (char_overrides, Layout page) are especially print-critical here - see
+# config/selectric_composer.yaml's header comment (explicit user directive
+# on alignment fidelity).
 FONT_FIELDS_SELECTRIC_COMPOSER = [
     ("path", ["font", "path"], str, "Font path", "TrueType font for the struck characters."),
     ("composer_cap_height", ["font", "composer_cap_height"], float, "Cap height (pt)",
      "v2 Composer_Cap_Height - Font_Size_Selected = this/2.834, not a direct point size."),
-    ("font2_path", ["font2", "font2_path"], str, "Font 2 path", "Secondary font for font2_chars below."),
-    ("font2_composer_cap_height", ["font2", "font2_composer_cap_height"], float, "Font 2 cap height (pt)", ""),
-    ("font2_chars", ["font2", "font2_chars"], str, "Font 2 chars", "Characters that use font2 instead of font."),
     ("mode", ["alignment", "mode"], str, "Align mode", '"center" or "left" (v2 H_Alignment) - CRITICAL, real value "left".'),
     ("x_pos_offset", ["alignment", "x_pos_offset"], float, "X position offset (mm)",
      "v2 X_Pos_Offset_Composer_ - CRITICAL, print-affecting, verified against v2 line-by-line."),
     ("y_pos_offset", ["alignment", "y_pos_offset"], float, "Y position offset (mm)",
      "v2 Y_Pos_Offset_Composer - CRITICAL, print-affecting, verified against v2 line-by-line."),
-    ("custom_h_chars", ["alignment", "custom_h_chars"], str, "Custom H-align chars", "Get an extra horizontal offset (below)."),
-    ("custom_h_offset", ["alignment", "custom_h_offset"], float, "Custom H-align offset (mm)", ""),
-    ("custom_v_chars", ["alignment", "custom_v_chars"], str, "Custom V-align chars", "Get an extra vertical offset (below)."),
-    ("custom_v_offset", ["alignment", "custom_v_offset"], float, "Custom V-align offset (mm)", ""),
-    ("caret_auto_drop", ["alignment", "caret_auto_drop"], bool, "Auto-drop caret",
-     "Puts the bottom of \"^\" on the font's descender line (the bottom of p q g j y) - the low caret of a struck typewriter face. Caret drop below adds to it."),
-    ("caret_drop_mm", ["alignment", "caret_drop_mm"], float, "Caret drop (mm)",
-     "Moves \"^\" down (negative = up), on top of auto-drop if that is on. Fonts draw U+005E up near cap height, where it doubles as the circumflex accent; a struck typewriter caret sits low."),
     DRAFT_ANGLE_FIELD,
-    ("underscore_lift_mm", ["alignment", "underscore_lift_mm"], float, "Underscore lift (mm)",
-     "Shifts \"_\" up. Many TTFs sink U+005F below the baseline to clear descenders, which drops it out of the struck character cell. 0 = use the font's own position."),
 ]
 
 LABEL_FIELDS_SELECTRIC = [
@@ -1769,6 +1713,21 @@ def migrate_running_config(master_config_path, config_path):
                             f"{ind}caret_drop_mm: {drop}\n" + running_text[at:])
             running_cfg = yaml.safe_load(running_text) or {}
             migrated.append("alignment.caret_drop_mm/caret_auto_drop")
+
+    # The second font and the per-character alignment keys became one
+    # char_overrides map (2026-10-26, lib/char_overrides.py): converted to
+    # the entries that place every character where it was, the old keys
+    # removed, and the copy as it was kept beside it (.pre-char-overrides).
+    import char_overrides
+    if char_overrides.SECTION not in running_cfg and char_overrides.has_legacy(running_cfg):
+        backup = config_path + ".pre-char-overrides"
+        if not os.path.exists(backup):
+            with open(backup, "w") as f:
+                f.write(running_text)
+        running_text = char_overrides.patch_block(char_overrides.strip_legacy(running_text),
+                                                  char_overrides.from_legacy(running_cfg))
+        running_cfg = yaml.safe_load(running_text) or {}
+        migrated.append(char_overrides.SECTION)
 
     for key in master_cfg:
         if key in running_cfg:

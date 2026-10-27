@@ -146,12 +146,6 @@ FIELD_TEXT = {
  'card_height_mm': {'label': 'Card height (mm)', 'help': 'Overall height of the card.'},
  'card_width_mm': {'label': 'Card width (mm)',
                    'help': 'Overall width of the card, a fixed cut size rather than one fitted to the keys.'},
- 'caret_auto_drop': {'label': 'Auto-drop caret',
-                     'help': 'Puts the bottom of "^" on the font\'s descender line (the bottom of p, q, g), like the '
-                             'low caret of a typewriter face. Caret drop adds to it.'},
- 'caret_drop_mm': {'label': 'Caret drop (mm)',
-                   'help': 'Moves "^" down (negative = up), on top of auto-drop if that is on. Fonts draw it high as '
-                           'an accent; a typewriter caret sits low.'},
  'center_offset_mm': {'label': 'Center offset (mm)',
                       'help': 'Shifts every character sideways in Center mode. Negative = left, positive = right.'},
  'char_enabled': {'label': 'Character enabled',
@@ -217,18 +211,6 @@ FIELD_TEXT = {
  'countersink_diameter': {'label': 'Countersink diameter (mm)',
                           'help': 'Diameter of the shallow round recesses in the top and bottom faces. A real machine '
                                   'measurement; change it only if your machine differs.'},
- 'custom_h_chars': {'label': 'Extra horizontal shift: characters',
-                    'help': 'Characters listed here get the extra horizontal shift below, for glyphs that sit '
-                            'off-center in your font. Leave blank for none.'},
- 'custom_h_offset': {'label': 'Extra horizontal shift (mm)',
-                     'help': 'Sideways shift added only to the characters listed above. Has no effect while that list '
-                             'is blank.'},
- 'custom_v_chars': {'label': 'Extra vertical shift: characters',
-                    'help': 'Characters listed here get the extra vertical shift below, for glyphs that sit too high '
-                            'or low in your font. Leave blank for none.'},
- 'custom_v_offset': {'label': 'Extra vertical shift (mm)',
-                     'help': 'Up/down shift added only to the characters listed above (positive = up). Has no effect '
-                             'while that list is blank.'},
  'cut_groove_diameter': {'label': 'Break-off groove diameter (mm)',
                          'help': 'Size of the round groove cut around the support ring where it meets the element, '
                                  'giving a weak line to snap the support off along.'},
@@ -423,18 +405,6 @@ FIELD_TEXT = {
  'folder_thickness': {'label': 'Hub thickness (mm)',
                       'help': 'Total thickness of the hub with both halves fitted together. Real machine measurement - '
                               'change only if yours differs.'},
- 'font2_chars': {'label': 'Second font characters',
-                 'help': 'Characters struck in the second font instead of the main one.'},
- 'font2_composer_cap_height': {'label': 'Font 2 cap height (pt)',
-                               'help': 'Cap height in points for the characters drawn from the second font, sized the '
-                                       'same way as the main cap height.'},
- 'font2_path': {'label': 'Second font',
-                'help': 'A second font for the characters listed under Second font characters - e.g. fractions or '
-                        'symbols your main font lacks. Blank uses the main font.'},
- 'font2_size_mm': {'label': 'Second font size (mm)',
-                   'help': "Size of the second font's characters. 0 = the same as the main font."},
- 'font_label_offset': {'label': 'Typeface label offset (mm)',
-                       'help': 'Nudges the typeface label across the top face to fine-tune where it sits.'},
  'font_label_size': {'label': 'Typeface label size (mm)',
                      'help': 'Text size of the engraved typeface name. Shrink it if a long name runs off the top '
                              'face.'},
@@ -614,16 +584,6 @@ FIELD_TEXT = {
  'mode': {'label': 'Horizontal alignment',
           'help': "Center places each character on the middle of its advance width; Left starts it at the font's own "
                   'left edge.'},
- 'modified_left_chars': {'label': 'Extra-shift characters (group 1)',
-                         'help': 'Characters that get their own sideways shift on top of the normal alignment - '
-                                 'usually punctuation that sits off-centre.'},
- 'modified_left_offset_mm': {'label': 'Extra shift, group 1 (mm)',
-                             'help': 'Sideways shift for the group 1 characters. Negative = left, positive = right.'},
- 'modified_right_chars': {'label': 'Extra-shift characters (group 2)',
-                          'help': 'A second group of characters with its own sideways shift. A character in both '
-                                  'groups uses group 1.'},
- 'modified_right_offset_mm': {'label': 'Extra shift, group 2 (mm)',
-                              'help': 'Sideways shift for the group 2 characters. Negative = left, positive = right.'},
  'no_label_offset': {'label': 'Number label offset (mm)',
                      'help': 'Nudges the number label along the top face to fine-tune where it sits.'},
  'no_label_size': {'label': 'Number label size (mm)', 'help': 'Text size of the engraved number label.'},
@@ -961,12 +921,6 @@ FIELD_TEXT = {
  'tube_chamfer': {'label': 'Shaft bore chamfer (mm)', 'help': "Chamfer on the edges of the hub's shaft bore."},
  'type_size_mm': {'label': 'Character size (mm)',
                   'help': 'Size of the characters printed on the card. Unrelated to the font size on the 3D element.'},
- 'underscore_lift_mm': {'label': 'Underscore lift (mm)',
-                        'help': 'Moves "_" up. Many fonts sink it well below the baseline, which can push it out of '
-                                "the character's slot. 0 = font's own position."},
- 'upper_char': {'label': 'Upper character',
-                'help': 'The character typed with shift. It sits one shift distance above the lower character on the '
-                        'same face.'},
  'upper_wing_angle_deg': {'label': 'Wing angle (deg)',
                           'help': 'Tilts the end walls of the slug inward toward the base. On wing slugs this sets the '
                                   'top end; on box slugs it sets both ends. 0 gives square ends.'},
@@ -1066,10 +1020,6 @@ FIELD_TEXT_BY_FAMILY = {
      'flatness_tolerance_mm': {'label': 'Flatness tolerance (mm)',
                                'help': 'How closely character curves are followed when converted to straight segments. '
                                        'Smaller = smoother curves but slower builds.'},
-     'font2_chars': {'label': 'Second font characters',
-                     'help': 'Characters struck in the second font instead of the main one, for symbols the main typeface lacks.'},
-     'font2_path': {'label': 'Second font', 'help': 'Font for the characters listed under Second font characters.'},
-     'font2_size_mm': {'label': 'Second font size (mm)', 'help': 'Size of the characters struck in the second font.'},
      'font_path': {'label': 'Label font path',
                    'help': 'Font for the two lines of engraved label text, separate from the font used for the struck '
                            'characters.'},

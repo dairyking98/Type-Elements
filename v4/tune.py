@@ -89,9 +89,9 @@ list replaces it (see _compose_tuner_ui):
   Type Test        - NOT part of the real element. A flat, CPI/LPI-spaced
     test block (matches v2's TypeTest() fixed-pitch convention; LPI is
     the vertical equivalent for multi-line text, default 6) using the
-    Font & Alignment tab's live values (path/size, align mode, all the
-    center/left/modified_left/modified_right offsets - same
-    alignment_x_offset() convention the real element uses), for instant
+    Font & Alignment tab's live values (path/size, align mode, the
+    center/left offsets - same alignment_offset() convention the real
+    element uses - plus each character's char_overrides), for instant
     text/legibility checks. Overwrites the same output STL path as
     Render/Quick Preview (so the same f3d --watch window shows it) -
     that output STL is a scratch preview, not saved anywhere else (see
@@ -2501,12 +2501,11 @@ class TuneApp(App):
         cmd = [sys.executable, os.path.join(REPO_ROOT, "font_coverage.py"),
                "--chars=" + chars, "--font", font, "--font-dir", font_dir,
                "--out", FONT_COVERAGE_REPORT_PATH]
-        font2 = os.path.expanduser(self._current_font_value("font2_path", "font2"))
-        font2_chars = self._current_font_value("font2_chars", "font2")
-        if font2_chars:
-            cmd += ["--font2-chars=" + font2_chars]
-            if font2:
-                cmd += ["--font2", font2]
+        import char_overrides
+        char_fonts = {c: os.path.expanduser(e["font_path"])
+                      for c, e in char_overrides.entries(self.cfg).items() if e.get("font_path")}
+        if char_fonts:
+            cmd += ["--char-fonts-json=" + json.dumps(char_fonts, ensure_ascii=False)]
         if self.query_one("#coverage-deep", Switch).value:
             cmd.append("--deep")
         status = self.query_one("#coverage-status", Static)
@@ -2941,9 +2940,9 @@ class TuneApp(App):
         cmd = [sys.executable, os.path.join(REPO_ROOT, "type_test.py"), text,
                "--cpi", str(cpi), "--lpi", str(lpi), "--font-path", font_path, "--font-size-mm", font_size_mm]
         # same horizontal-alignment convention as the real element
-        # (advance-box center/left + modified_left/right nudges) - read
+        # (advance-box center/left) - read
         # live off the Font & Alignment tab's own widgets. Selectric
-        # (mode only, no center_offset_mm/left_offset_mm/modified_*
+        # (mode only, no center_offset_mm/left_offset_mm
         # concept - see FONT_FIELDS_SELECTRIC12) just passes --align-mode
         # and lets type_test.py's own defaults (0/empty) cover the rest -
         # this is a v4-only flat preview, not required to replicate the
@@ -2954,52 +2953,12 @@ class TuneApp(App):
             cmd += ["--center-offset-mm", self.inputs["center_offset_mm"].value]
         if "left_offset_mm" in self.inputs:
             cmd += ["--left-offset-mm", self.inputs["left_offset_mm"].value]
-        if "modified_left_chars" in self.inputs:
-            # "=" form, not space-separated, in case the chars field
-            # starts with "-" (would otherwise look like another flag)
-            cmd += ["--modified-left-chars=" + self.inputs["modified_left_chars"].value]
-        if "modified_left_offset_mm" in self.inputs:
-            cmd += ["--modified-left-offset-mm", self.inputs["modified_left_offset_mm"].value]
-        if "modified_right_chars" in self.inputs:
-            cmd += ["--modified-right-chars=" + self.inputs["modified_right_chars"].value]
-        if "modified_right_offset_mm" in self.inputs:
-            cmd += ["--modified-right-offset-mm", self.inputs["modified_right_offset_mm"].value]
-        if "caret_drop_mm" in self.inputs:
-            # the caret's total drop, auto-drop included (glyph_poc.
-            # effective_caret_drop_mm) - computed from the saved config
-            # with this tab's current manual value, so the plate matches
-            # what the element would build
-            import glyph_poc
-            align = dict(self.cfg.get("alignment") or {})
-            try:
-                align["caret_drop_mm"] = float(self.inputs["caret_drop_mm"].value or 0)
-            except ValueError:
-                pass
-            drop_mm = glyph_poc.effective_caret_drop_mm({**self.cfg, "alignment": align})
-            cmd += ["--caret-drop-mm", f"{drop_mm:.4f}"]
-        if "per_auto_baseline" in self.inputs or "per_raise_mm" in self.inputs:
-            import glyph_poc
-            cmd += ["--per-raise-mm", f"{glyph_poc.effective_per_raise_mm(self.cfg):.4f}"]
-        if "underscore_lift_mm" in self.inputs:
-            cmd += ["--underscore-lift-mm", self.inputs["underscore_lift_mm"].value]
-        # Secondary font ("font 2") - characters that use a different font
-        # and size from the main one. type_test.py implements it as
-        # --mod-chars/--mod-font-path/--mod-font-size-mm; without this
-        # passthrough a Type Test would render every character in the base
-        # font even where the real element switches. ONE branch for every
-        # machine that has the feature, which is what unifying Hammond
-        # Split's char_mod:* onto the Selectric family's font2:* spelling
-        # bought - it used to need two. The Composer is the one machine
-        # sizing font 2 by CAP HEIGHT rather than mm (see
-        # FONT_FIELDS_SELECTRIC_COMPOSER), hence the conversion.
-        if "font2_chars" in self.inputs and self.inputs["font2_chars"].value:
-            if "font2_size_mm" in self.inputs:
-                font2_size = self.inputs["font2_size_mm"].value
-            else:
-                font2_size = str(float(self.inputs["font2_composer_cap_height"].value) / 2.834)
-            cmd += ["--mod-chars=" + self.inputs["font2_chars"].value,
-                    "--mod-font-path", self.inputs["font2_path"].value,
-                    "--mod-font-size-mm", font2_size]
+        # each character's own font, size and nudge (char_overrides) - from
+        # the saved config, snaps measured in each character's own font - so
+        # the plate places them exactly as the element does
+        import char_overrides
+        cmd += ["--char-overrides-json=" + char_overrides.to_json(
+            char_overrides.resolve(self.cfg, font_path, float(font_size_mm)))]
         # Selectric Composer's real proportional-spacing convention
         # (Composer_Pitch_List/cumulativeSum - see type_test.py's
         # --composer-config docstring) - self.config_path was already

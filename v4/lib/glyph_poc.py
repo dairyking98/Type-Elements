@@ -436,156 +436,58 @@ def get_glyph_contours_and_advance(char, flatness_tolerance_mm, scale, font_path
 
 # --- Horizontal alignment (character centering behavior) ---
 # Two base modes ("center"/"left"), each with their own universal x
-# nudge, plus two independent modified-character groups that get an
-# additional signed offset layered on top of whichever base mode is
-# active - distinct from and simpler than v2/lib/glyph_pipeline.scad's
+# nudge - distinct from and simpler than v2/lib/glyph_pipeline.scad's
 # AlignedText (4 methods with textmetrics-based fixed-pitch variants);
 # this is a from-scratch scheme per the user's spec, not a port.
+# Anything per character (a nudge on either axis, the caret's drop onto the
+# descender line, the underscore's lift, the per sign onto the baseline, a
+# character's own font) is a char_overrides entry - lib/char_overrides.py,
+# which resolves them into the char_offsets passed here.
 ALIGN_MODE = "center"  # "center" or "left"
 ALIGN_CENTER_OFFSET_MM = 0.0
 ALIGN_LEFT_OFFSET_MM = 0.0
-ALIGN_MODIFIED_LEFT_CHARS = "!,.;:)"
-ALIGN_MODIFIED_LEFT_OFFSET_MM = 0.0
-ALIGN_MODIFIED_RIGHT_CHARS = "("
-ALIGN_MODIFIED_RIGHT_OFFSET_MM = 0.0
-
-# --- Vertical alignment (per-character baseline overrides) ---
-# The y-axis counterpart to the modified-character groups above, and
-# deliberately in the same `alignment:` config section / same
-# ALIGN_KWARGS dict rather than a new section of its own: these are
-# per-character positional nudges, exactly like modified_left_chars/
-# modified_right_chars, just on the other axis.
-#
-# Both default to 0.0 fleet-wide, i.e. no machine changes behavior until
-# someone dials one in - the digital font's own glyph position is used
-# as-is, which is what every config did before these existed.
-#
-# caret_drop_mm: a signed shift of "^" (U+005E), positive = DOWN. A
-# struck typewriter caret sits low, but digital fonts draw U+005E up near
-# cap height, because there it doubles as the spacing circumflex accent.
-# Two ways to place it, combinable:
-#   * alignment.caret_auto_drop (effective_caret_drop_mm() below): move the
-#     caret so its BOTTOM sits on the font's descender line - measured on the
-#     descending lowercase (p q g j y), since fonts' own descender metrics
-#     are often padded or wrong (Comic Mono declares -386 units, its p
-#     reaches -609);
-#   * caret_drop_mm: a manual nudge on top of that (or the whole shift with
-#     auto off).
-# (Briefly caret_raise_mm, positive = up, on 2026-10-20 - converted back on
-# load by tune_tables.migrate_running_config / font_profiles.upgrade_values.)
-# Idea and the characterization of the problem come from RobertG's
-# OpenSCAD Blickensderfer wheel generator (badonoer.blogspot.com, CC BY-SA
-# 4.0) `caretDrop`; the implementation here is our own.
-#
-# underscore_lift_mm: many TTFs place U+005F well below the baseline so
-# it clears descenders in running text. On a struck type element that
-# puts it off the bottom of the character cell, so it needs raising.
-# Positive lifts UP. Same provenance as caret_drop_mm (`uScoreLift`).
-ALIGN_CARET_DROP_MM = 0.0
-ALIGN_UNDERSCORE_LIFT_MM = 0.0
-ALIGN_CARET_CHARS = "^"
-# The per sign (U+214C) - struck on Hammond shuttles, usually from a second
-# font whose glyph sits wherever that font puts it. alignment.per_auto_
-# baseline puts its bottom on the baseline (effective_per_raise_mm());
-# per_raise_mm nudges it further, up positive.
-ALIGN_PER_RAISE_MM = 0.0
-ALIGN_PER_CHARS = "\u214c"
-ALIGN_UNDERSCORE_CHARS = "_"
 
 
-def alignment_x_offset(char, advance_mm,
-                        mode=ALIGN_MODE,
-                        center_offset_mm=ALIGN_CENTER_OFFSET_MM,
-                        left_offset_mm=ALIGN_LEFT_OFFSET_MM,
-                        modified_left_chars=ALIGN_MODIFIED_LEFT_CHARS,
-                        modified_left_offset_mm=ALIGN_MODIFIED_LEFT_OFFSET_MM,
-                        modified_right_chars=ALIGN_MODIFIED_RIGHT_CHARS,
-                        modified_right_offset_mm=ALIGN_MODIFIED_RIGHT_OFFSET_MM):
-    """Returns the total x-shift (mm) to add to a glyph's raw FreeType
-    contour coordinates (pen origin at the left-side bearing, x=0).
+def alignment_x_offset(char, advance_mm, mode=ALIGN_MODE, center_offset_mm=ALIGN_CENTER_OFFSET_MM,
+                       left_offset_mm=ALIGN_LEFT_OFFSET_MM, char_offsets=None):
+    """x component of alignment_offset() below - kept because callers that
+    only ever need x (heightfield_poc) read better without an unused tuple
+    element."""
+    return alignment_offset(char, advance_mm, mode=mode, center_offset_mm=center_offset_mm,
+                            left_offset_mm=left_offset_mm, char_offsets=char_offsets)[0]
+
+
+def alignment_offset(char, advance_mm, mode=ALIGN_MODE, center_offset_mm=ALIGN_CENTER_OFFSET_MM,
+                     left_offset_mm=ALIGN_LEFT_OFFSET_MM, char_offsets=None):
+    """Returns the total (x, y) shift in mm to add to a glyph's raw
+    FreeType contour coordinates (pen origin at the left-side bearing on
+    the baseline, x=0/y=0).
 
     - mode="center": shift by -advance_mm/2 (centers the ADVANCE box, same
       convention v2 uses for its native halign=center - see
       docs/text-centering.md - not the ink bbox) plus center_offset_mm.
     - mode="left": no centering shift, just left_offset_mm (0 = glyph's
       natural left-side-bearing origin, unmoved).
-    Then, independently of mode: characters in modified_left_chars get an
-    ADDITIONAL shift of +modified_left_offset_mm; characters in
-    modified_right_chars get +modified_right_offset_mm. Both are plain
-    signed x-offsets (negative = left, positive = right), same
-    convention as center_offset_mm/left_offset_mm - deliberately
-    symmetric, unlike an earlier version of this function which negated
-    modified_left_offset_mm (meant to read as "how far left to push",
-    but that made a negative value push RIGHT - confusing, and there's
-    no v2 convention to match here (this whole scheme is v4-only, see
-    the module docstring above), so there was no reason to keep it). A
-    char matching both resolves to left (checked first), matching v2's
-    Modified/Modified2 precedence convention.
-
-    Thin wrapper over alignment_offset() below, kept because callers that
-    only ever need the x component (spherical_machine's halign shim) read
-    better without an unused tuple element."""
-    return alignment_offset(
-        char, advance_mm, mode=mode,
-        center_offset_mm=center_offset_mm, left_offset_mm=left_offset_mm,
-        modified_left_chars=modified_left_chars,
-        modified_left_offset_mm=modified_left_offset_mm,
-        modified_right_chars=modified_right_chars,
-        modified_right_offset_mm=modified_right_offset_mm)[0]
-
-
-def alignment_offset(char, advance_mm,
-                     mode=ALIGN_MODE,
-                     center_offset_mm=ALIGN_CENTER_OFFSET_MM,
-                     left_offset_mm=ALIGN_LEFT_OFFSET_MM,
-                     modified_left_chars=ALIGN_MODIFIED_LEFT_CHARS,
-                     modified_left_offset_mm=ALIGN_MODIFIED_LEFT_OFFSET_MM,
-                     modified_right_chars=ALIGN_MODIFIED_RIGHT_CHARS,
-                     modified_right_offset_mm=ALIGN_MODIFIED_RIGHT_OFFSET_MM,
-                     caret_drop_mm=ALIGN_CARET_DROP_MM,
-                     underscore_lift_mm=ALIGN_UNDERSCORE_LIFT_MM,
-                     caret_chars=ALIGN_CARET_CHARS,
-                     per_raise_mm=ALIGN_PER_RAISE_MM,
-                     per_chars=ALIGN_PER_CHARS,
-                     underscore_chars=ALIGN_UNDERSCORE_CHARS):
-    """Returns the total (x, y) shift in mm to add to a glyph's raw
-    FreeType contour coordinates (pen origin at the left-side bearing on
-    the baseline, x=0/y=0).
-
-    x follows alignment_x_offset()'s docstring above. y is 0.0 for every
-    character except the two per-character baseline overrides described
-    at ALIGN_CARET_DROP_MM: characters in caret_chars shift DOWN by
-    caret_drop_mm, characters in underscore_chars shift UP by
-    underscore_lift_mm. Both default to 0.0, so this returns y=0 for
-    every character unless a config dials one in.
+    Then the character's own (dx, dy) from char_offsets ({char: (dx_mm,
+    dy_mm)}, char_overrides.offsets()) is added: plain signed mm, right
+    and up positive, same convention as center_offset_mm.
 
     This is the single place both axes are resolved, so a caller can't
     apply one and silently forget the other - the reason build_glyph()/
     build_flat_text()/the slug family all call this rather than adding
-    their own y term. Sign convention matches the x offsets: the value
-    is a plain signed mm shift in the NAME'S direction (drop = down,
-    lift = up), so a negative caret_drop_mm raises the caret."""
+    their own y term."""
     if mode == "center":
         dx = -advance_mm / 2.0 + center_offset_mm
     elif mode == "left":
         dx = left_offset_mm
     else:
         raise ValueError(f"unknown alignment mode {mode!r}")
-
-    if char in modified_left_chars:
-        dx += modified_left_offset_mm
-    elif char in modified_right_chars:
-        dx += modified_right_offset_mm
-
     dy = 0.0
-    if per_chars and char in per_chars:
-        dy += per_raise_mm
-    elif caret_chars and char in caret_chars:
-        dy -= caret_drop_mm
-    elif underscore_chars and char in underscore_chars:
-        dy += underscore_lift_mm
+    if char_offsets and char in char_offsets:
+        cdx, cdy = char_offsets[char]
+        dx += cdx
+        dy += cdy
     return dx, dy
-
 
 
 # the descending lowercase whose bottoms make the descender line
@@ -611,87 +513,6 @@ def font_descender_mm(font_path, size_mm):
     bottoms = [b for b in (_ink_bottom_mm(face, c, scale, font_path) for c in _DESCENDER_CHARS) if b is not None and b < 0]
     return sum(bottoms) / len(bottoms) if bottoms else None
 
-
-def effective_caret_drop_mm(cfg, chars=None):
-    """The caret's total downward shift (mm) for a config: alignment.
-    caret_drop_mm, plus - with alignment.caret_auto_drop on - the shift that
-    puts the caret's bottom on the descender line of the font it is struck
-    in (font_descender_mm). 0.0 for a config with neither key. `chars` is
-    accepted for older callers and unused."""
-    align = cfg.get("alignment") or {}
-    drop_mm = float(align.get("caret_drop_mm", 0.0) or 0.0)
-    if not align.get("caret_auto_drop"):
-        return drop_mm
-    font = cfg.get("font") or {}
-    font2 = cfg.get("font2") or {}
-
-    def size_of(sec, key, cap_key):
-        if sec.get(key):
-            return float(sec[key])
-        if sec.get(cap_key):                      # Composer: sized by cap height
-            return float(sec[cap_key]) / 2.834
-        return None
-
-    path, size = font.get("path"), size_of(font, "size_mm", "composer_cap_height")
-    if ALIGN_CARET_CHARS[0] in (font2.get("font2_chars") or ""):     # the caret is struck in font 2
-        path = font2.get("font2_path") or path
-        size = size_of(font2, "font2_size_mm", "font2_composer_cap_height") or size
-    if not path or not size:
-        return drop_mm
-    try:
-        face = load_font_face(path)
-        caret = _ink_bottom_mm(face, ALIGN_CARET_CHARS[0], em_to_mm_scale(size, face.units_per_EM), path)
-        line = font_descender_mm(path, size)
-    except Exception:
-        return drop_mm
-    if caret is None or line is None:
-        return drop_mm
-    return drop_mm + caret - line
-
-
-def effective_per_raise_mm(cfg):
-    """The per sign's total upward shift (mm): alignment.per_raise_mm, plus -
-    with alignment.per_auto_baseline on - the shift that puts the bottom of
-    its glyph on the baseline, measured in the font and size it is struck
-    in (font 2 when it's one of font2_chars). 0.0 for a config with neither
-    key."""
-    align = cfg.get("alignment") or {}
-    raise_mm = float(align.get("per_raise_mm", 0.0) or 0.0)
-    if not align.get("per_auto_baseline"):
-        return raise_mm
-    font = cfg.get("font") or {}
-    font2 = cfg.get("font2") or {}
-    path, size = font.get("path"), font.get("size_mm")
-    if ALIGN_PER_CHARS[0] in (font2.get("font2_chars") or ""):
-        path = font2.get("font2_path") or path
-        size = font2.get("font2_size_mm") or size
-    if not path or not size:
-        return raise_mm
-    try:
-        face = load_font_face(path)
-        missing = face.get_char_index(ord(ALIGN_PER_CHARS[0])) == 0
-        bottom = None if missing else _ink_bottom_mm(face, ALIGN_PER_CHARS[0], em_to_mm_scale(float(size), face.units_per_EM), path)
-    except Exception as e:
-        _align_note(f"auto-align of the per sign skipped - couldn't read {os.path.basename(path)} ({e})")
-        return raise_mm
-    if bottom is None:
-        # say so: otherwise the element strikes the font's placeholder glyph
-        # and the checkbox looks like it does nothing
-        _align_note(f"{os.path.basename(path)} has no per sign (U+214C) - auto-align has nothing to measure, and the "
-                    f"element strikes the font's placeholder. Pick a second font that has it.")
-        return raise_mm
-    _align_note(f"per sign raised {-bottom:+.3f} mm to sit on the baseline ({os.path.basename(path)})")
-    return raise_mm - bottom
-
-
-def _align_note(text):
-    """One build-log line about an automatic alignment (lazy import: build_log
-    is only needed when a build is running)."""
-    try:
-        import build_log
-        (build_log.warn if "has no" in text or "skipped" in text else build_log.note)("Alignment", text)
-    except Exception:
-        pass
 
 # Anything smaller than this (mm^2) is floating-point noise from boolean-op
 # cleanup (buffer(0)/difference() on self-intersecting input can leave

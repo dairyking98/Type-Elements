@@ -131,8 +131,7 @@ because it's "the embedded end" (see the HollowSpace margin note below).
 
 ## Alignment (character centering)
 
-Two base modes, plus two independent modified-character override groups
-layered on top - a from-scratch scheme (not a port of
+Two base modes - a from-scratch scheme (not a port of
 `v2/lib/glyph_pipeline.scad`'s 4-method `AlignedText`), configured under
 `alignment:` in the YAML:
 
@@ -141,10 +140,15 @@ layered on top - a from-scratch scheme (not a port of
   plus `center_offset_mm`.
 - `mode: left` - no centering shift, just `left_offset_mm` (0 = the
   glyph's natural FreeType pen origin, unmoved).
-- `modified_left_chars` (default `"!,.;:)"`) get an *additional* shift of
-  `-modified_left_offset_mm`; `modified_right_chars` (default `"("`) get
-  `+modified_right_offset_mm`. A character matching both resolves to the
-  left group (checked first).
+
+Anything for one character lives in `char_overrides:`, keyed by character
+(`lib/char_overrides.py`): its own `font_path` / `size_mm`, a `dx_mm` /
+`dy_mm` nudge (right / up), and `snap: baseline | descender`, which puts
+the bottom of its ink on that line, measured in its own font when the
+config loads. Every machine reads it the same way. It replaced (2026-10-26)
+the second font (`font2:`), the `modified_left/right_chars` groups, the
+caret drop, the underscore lift, the per-sign raise and the Selectric
+`custom_h/v` groups; old configs and profiles are converted on load.
 
 All offsets default to `0.0` (no-op) until set in the config.
 

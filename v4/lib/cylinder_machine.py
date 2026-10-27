@@ -46,6 +46,7 @@ import trimesh
 from glyph_poc import build_glyph, build_flat_text, get_glyph_contours_and_advance, em_to_mm_scale, load_font_face, EmptyGlyph
 import scad_primitives as sp
 import resin_support
+import char_overrides
 import build_log
 
 _active_machine = None
@@ -261,24 +262,15 @@ def ClipCylinder(Offset):
 
 
 def _font_for(char):
-    """(font_path, size_mm) for one character - font 2 when the character
-    is in Font2_Chars, otherwise the main font. Same secondary-font
-    concept the Selectric family and Hammond Split already had; added here
-    because the real need is in this family's own layouts. Many typewriter
-    faces simply lack the characters these presets use: measured against
-    the 170 distinct characters across all 28 Blickensderfer presets,
-    Royal Vogue v3 is missing 87 of them (including the fractions and
-    currency), Erica Type 52 (including "@"), Alma Mono and CMU Typewriter
-    50 each, and every non-Hebrew font misses the Hebrew-English preset's
-    alphabet entirely.
-
-    Font2_Chars empty (the default everywhere) means this always returns
-    the main font, so nothing changes until a config asks for it."""
-    chars = globals().get("Font2_Chars") or ""
-    if char and char in chars:
-        return (globals().get("FONT2_PATH") or FONT_PATH,
-                globals().get("Font2_Size") or FONT_SIZE_MM)
-    return FONT_PATH, FONT_SIZE_MM
+    """(font_path, size_mm) for one character - its own from char_overrides
+    (lib/char_overrides.py) when it has one, otherwise the main font. The
+    real need is coverage: many typewriter faces simply lack the characters
+    this family's layouts use - measured against the 170 distinct
+    characters across all 28 Blickensderfer presets, Royal Vogue v3 is
+    missing 87 of them (including the fractions and currency), Erica Type
+    52 (including "@"), Alma Mono and CMU Typewriter 50 each, and every
+    non-Hebrew font misses the Hebrew-English preset's alphabet entirely."""
+    return char_overrides.font_for(globals().get("CHAR_OVERRIDES") or {}, char, FONT_PATH, FONT_SIZE_MM)
 
 
 def _clip_to_cell(mesh, col, angle_half_step=None):

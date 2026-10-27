@@ -110,21 +110,41 @@ def load_profile(path):
 
 def upgrade_values(values):
     """A profile saved before a key was renamed, read as the current key.
-    The caret is alignment.caret_drop_mm (positive = down) plus
-    caret_auto_drop. A profile from the brief caret_raise_mm /
-    caret_auto_raise days (2026-10-20) is converted back, sign flipped; an
-    older one with only caret_drop_mm keeps its drop, taking auto-drop when
-    the drop was 0."""
-    if "alignment.caret_auto_drop" in values:
-        return values
+
+    The caret was briefly alignment.caret_raise_mm / caret_auto_raise
+    (2026-10-20, positive = up), before that only caret_drop_mm (auto-drop
+    taken when it was 0). Since 2026-10-26 the second font and every
+    per-character alignment key are one char_overrides map - converted
+    with char_overrides.from_legacy, so the profile places every character
+    exactly where it did."""
+    import char_overrides
     values = dict(values)
     if "alignment.caret_raise_mm" in values:
         drop = -float(values.pop("alignment.caret_raise_mm") or 0.0) + 0.0
         auto = values.pop("alignment.caret_auto_raise", drop == 0)
         values["alignment.caret_drop_mm"] = drop
         values["alignment.caret_auto_drop"] = bool(auto)
-    elif "alignment.caret_drop_mm" in values:
+    elif "alignment.caret_drop_mm" in values and "alignment.caret_auto_drop" not in values:
         values["alignment.caret_auto_drop"] = float(values["alignment.caret_drop_mm"] or 0.0) == 0
+    legacy = [k for k in values if k.startswith("font2.") or
+              (k.startswith("alignment.") and k.split(".", 1)[1] in char_overrides.LEGACY_ALIGN_KEYS)]
+    if legacy:
+        # A profile from before a setting existed left it at the machine's
+        # own value, the master default: caret auto-drop on (every master),
+        # the per sign on the baseline (Hammond Split, the machine that
+        # strikes it from another font). char_overrides replaces the whole
+        # map, so those defaults are written in.
+        if "alignment.caret_auto_drop" not in values:
+            values["alignment.caret_auto_drop"] = True
+            legacy.append("alignment.caret_auto_drop")
+        if "⅌" in str(values.get("font2.font2_chars") or "") and "alignment.per_auto_baseline" not in values:
+            values["alignment.per_auto_baseline"] = "alignment.per_raise_mm" not in values
+            legacy.append("alignment.per_auto_baseline")
+        nested = {}
+        for k in legacy:
+            sec, key = k.split(".", 1)
+            nested.setdefault(sec, {})[key] = values.pop(k)
+        values.setdefault(char_overrides.SECTION, char_overrides.from_legacy(nested))
     return values
 
 
@@ -201,37 +221,13 @@ def delete_profile(config_dir, name):
 # Directions were measured, not assumed, by pushing a glyph through each
 # family's real transform stack and reading off d(mean x)/d(offset):
 #
-#   modified_left_offset_mm (cylinder) -> -1.0    | agree, factor +1
-#   custom_h_offset         (spherical) -> -1.0   |
-#
 #   center_offset_mm        (cylinder) -> -1.0    | OPPOSE, factor -1
 #   x_pos_offset            (spherical) -> +1.0   |
 #
-# The per-character pair agreeing is not luck: the cylinder family applies
-# its offset BEFORE mirror([1,0,0]) and the spherical family applies its
-# AFTER, with v2/ibm.scad:501 writing `X_Pos_Offset - customhalign` - the
-# two negations cancel. The GLOBAL pair opposes because X_Pos_Offset is
-# added after the mirror with a plus. (v2 is itself inconsistent here:
-# ibm.scad:1034's test-string path uses `+customhalign`, because that path
-# is not mirrored.)
-#
-# Deliberately NOT equated:
-# Hammond Split's char_mod:* was RENAMED to font2:* rather than aliased -
-# one concept, one config spelling - so no equivalence is needed for it.
-#
-# Deliberately NOT equated:
-#   font2.font2_composer_cap_height - the Composer sizes by CAP HEIGHT,
-#     not mm (Font_Size_Selected = cap_height/2.834), so equating it with
-#     a mm size would be a unit error, not a rename.
-#   alignment.custom_v_chars/custom_v_offset - a generic per-character
-#     VERTICAL group with no cylinder counterpart; caret_drop_mm/
-#     underscore_lift_mm are two fixed-character specialisations of the
-#     same idea, not the same knob.
-#   alignment.modified_right_* - the spherical family has only one
-#     per-character horizontal group, so there is nothing to pair it with.
+# X_Pos_Offset is added after the element's mirror([1,0,0]) with a plus,
+# center_offset_mm before it. Per-character nudges need no pair: they are
+# char_overrides (lib/char_overrides.py) on every machine, one spelling.
 EQUIVALENT_PATHS = [
-    {"alignment.modified_left_chars": 1.0, "alignment.custom_h_chars": 1.0},
-    {"alignment.modified_left_offset_mm": 1.0, "alignment.custom_h_offset": 1.0},
     {"alignment.center_offset_mm": 1.0, "alignment.x_pos_offset": -1.0},
 ]
 

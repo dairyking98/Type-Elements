@@ -63,7 +63,7 @@ All bodies are JSON. Errors come back as HTTP 4xx with `{"detail": "message"}`.
 
 How the reference UI treats these (your UI may differ):
 
-- **Font files:** keys `path`, `font2_path`, `font_path`, `label_font_path`
+- **Font files:** keys `path`, `font_path`, `label_font_path`
   and `legend_font_path` are font file paths. The reference UI shows them as
   specimens drawn in the font itself.
 - **Number steps:** floats step by 0.1, or finer when the current value
@@ -92,7 +92,7 @@ and row baselines. Make those look dangerous.
 |---|---|---|
 | `GET /api/machines` | — | `{groups: [{group, machines: [{key, label, available}]}]}`. Groups are Cylinders, Shuttles, Spheres and Slugs. |
 | `GET /api/config/{m}` | — | The **machine document** (below). Creates or migrates the running copy if needed. |
-| `PUT /api/config/{m}` | `{values: {key: value}, rows?: [str], preset?: str}` | Machine document plus `{changed, errors: [str]}`. Only changed values are written. Comments in the YAML are preserved. |
+| `PUT /api/config/{m}` | `{values: {key: value}, rows?: [str], preset?: str, char_overrides?: {char: {..}}}` | Machine document plus `{changed, errors: [str]}`. Only changed values are written. Comments in the YAML are preserved. |
 | `POST /api/config/{m}/reset` | — | Machine document, after the running copy is replaced with the master. |
 | `GET /api/configs/{m}` | — | `{current, default, configs: [{path, label, kind}]}`: other masters for this machine (variants, saved copies). |
 | `POST /api/config/{m}/open` | `{path}` | Machine document, after switching which master `{m}` uses. |
@@ -127,15 +127,25 @@ keyboard row. To change them, send `rows` in the PUT.
 - Rows that break `fixed_row_lengths` are refused. The refusal is reported in
   `errors`, and every other change in the PUT still saves.
 
+**Per-character settings:** `cfg.char_overrides`, keyed by character:
+`{"¢": {font_path, size_mm, dx_mm, dy_mm, snap}}`. Every field is optional:
+no `font_path`/`size_mm` means the main font/size, `dx_mm`/`dy_mm` nudge it
+right/up, and `snap: "baseline" | "descender"` puts the bottom of its ink on
+that line, measured in its own font. They are not schema fields. To change
+them, send the whole map as `char_overrides` in the PUT; it replaces the
+saved one. They replaced the second font (`font2:`) and the per-character
+`alignment:` keys, which are converted when a config or profile is loaded.
+A font profile carries them under the path `char_overrides`.
+
 ### Fonts
 
 | Method & path | Body | Returns |
 |---|---|---|
 | `GET /api/fonts` | — | `[{path, family, style}]`: every installed font (thousands; filter client-side). |
 | `GET /api/font?path=` | — | The font file itself. Use it with `new FontFace(name, "url(...)")`. |
-| `POST /api/weight-preview` | `{machine, text, weight_offset_mm, weight_join, weight_mitre_limit}` (+ optional `font`, `size_mm`, `font2`, `font2_size_mm`, `font2_chars` overrides) | `{glyphs: [{char, x, adv, before, after, gone, area_before, area_after}], width, ascender, descender, size_mm, offset_mm, join, mitre_limit}`. Font adjustment's preview: each character's outline before and after the stroke-weight change, SVG path data in mm, y up, un-mirrored (as printed); draw with `fill-rule: evenodd`. |
+| `POST /api/weight-preview` | `{machine, text, weight_offset_mm, weight_join, weight_mitre_limit}` (+ optional `font`, `size_mm`, `char_overrides` overrides; `lines: true` adds `descender_line`) | `{glyphs: [{char, x, adv, before, after, gone, missing, area_before, area_after}], width, ascender, descender, descender_line, size_mm, offset_mm, join, mitre_limit}`. Font adjustment's preview, and the Layout page's character preview: each character's outline before and after the stroke-weight change, in its own font, size and nudge (`char_overrides`), SVG path data in mm, y up, un-mirrored (as printed); draw with `fill-rule: evenodd`. |
 | `POST /api/outlines` | `{font, chars}` | `{upem, ascender, descender, glyphs: {char: {d, adv} \| null}}`. `d` is SVG path data in font units with y pointing up, so flip it when drawing. Use this when the browser refuses a font file (`FontFace.load()` rejects); FreeType, and therefore the build, often reads such fonts fine. |
-| `POST /api/glyphs` | `{font, chars, font2?, font2_chars?}` | `{status: {char: "ok"\|"missing"\|"blank"}, unused: {letters\|digits/numbers\|punctuation\|symbols: [char]}}`. `missing` and `blank` would build as an empty slot or a box. `unused` lists glyphs the font has that the character set doesn't use, as swap candidates. |
+| `POST /api/glyphs` | `{font, chars, char_fonts?: {char: path}, unused_for?: path}` | `{status: {char: "ok"\|"missing"\|"blank"}, unused: {letters\|digits/numbers\|punctuation\|symbols: [char]}}`. `missing` and `blank` would build as an empty slot or a box. `unused` lists glyphs the font (`unused_for`, default `font`) has that the character set doesn't use, as swap candidates. |
 | `GET /api/default-font-dir` | — | `{path}`: a font folder that exists on this machine. |
 
 ### Jobs (streamed)
@@ -144,7 +154,8 @@ Two endpoints start a job:
 - `POST /api/build/{m}` with body `{fast: bool, target: str, cross_section?: bool, cross_section_angle?: number, cut_bodies?: bool}`.
   - `fast: true` means Preview (no draft angle, seconds). `false` means Render (real draft angle, slower).
   - `target` is one of the machine document's `targets`. It is also saved to the config.
-- `POST /api/tool/{m}` with body `{tool: "type_test" | "legend" | "coverage" | "coverage_current", chars?, font_dir?, deep?}`.
+- `POST /api/tool/{m}` with body `{tool: "type_test" | "legend" | "coverage" | "coverage_current", text?, chars?, font_dir?, deep?}`.
+  - `text` (type test only) is printed instead of the configured type test text.
 
 **Response:** `application/x-ndjson`, one JSON object per line, until the job
 finishes:

@@ -22,6 +22,7 @@ import yaml
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
 
 from glyph_poc import build_glyph  # noqa: E402
+import char_overrides  # noqa: E402
 import build_log  # noqa: E402
 
 
@@ -84,10 +85,11 @@ def main():
     for row, col, ch in targets:
         done += 1
         fname = f"{safe_name(ch)}.stl" if args.char is not None else f"row{row}_col{col:02d}_{safe_name(ch)}.stl"
+        fp, fs = char_overrides.font_for(bd.CHAR_OVERRIDES, ch, bd.FONT_PATH, bd.FONT_SIZE_MM)
         try:
             mesh = build_glyph(
                 ch, flatness_tolerance_mm, pre_minkowski_char_height_mm=pre_minkowski_char_height_mm, row=row,
-                align_kwargs=bd.ALIGN_KWARGS, font_path=bd.FONT_PATH, font_size_mm=bd.FONT_SIZE_MM,
+                align_kwargs=bd.ALIGN_KWARGS, font_path=fp, font_size_mm=fs,
                 radius_y_offset_mm=bd.CUTOUT_ROW[row] - bd.BASELINE_ROW[row],
                 platen_radius_mm=bd.PLATEN_RADIUS_MM, cone_segments=cone_segments,
                 platen_fn=platen_fn, minkowski_enabled=minkowski_enabled)

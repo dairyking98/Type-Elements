@@ -19,6 +19,7 @@ TextGauge() type-test convention (in spherical_machine.py).
 import yaml
 
 import glyph_poc
+import char_overrides
 
 import spherical_machine
 from spherical_machine import FullElement, ResinPrint, Additive, TextGauge  # re-exported for callers
@@ -45,26 +46,15 @@ def configure(config_path):
     # the font changes)
     g["FONT_NAME"] = glyph_poc.font_display_name(font["path"]) or font.get("name", "")
 
-    font2 = cfg["font2"]
-    g["FONT2_PATH"] = font2["font2_path"]
-    g["Font2_Size"] = font2["font2_size_mm"]
-    g["Font2_Chars"] = font2["font2_chars"]
+    # Per-character settings - own font/size, x/y nudge, snap onto the
+    # baseline/descender (lib/char_overrides.py), resolved once here.
+    # They took over v2's Font2_* and CUSTOMHALIGN*/CUSTOMVALIGN* groups.
+    g["CHAR_OVERRIDES"] = char_overrides.resolve(cfg, g["FONT_PATH"], g["Font_Size"])
 
     align = cfg["alignment"]
     g["H_Alignment"] = align["mode"]
     g["X_Pos_Offset"] = align["x_pos_offset"]
     g["Y_Pos_Offset"] = align["y_pos_offset"]
-    g["CUSTOMHALIGNCHARS"] = align["custom_h_chars"]
-    g["CUSTOMHALIGNOFFSET"] = align["custom_h_offset"]
-    g["CUSTOMVALIGNCHARS"] = align["custom_v_chars"]
-    g["CUSTOMVALIGNOFFSET"] = align["custom_v_offset"]
-    # v4-only per-character baseline overrides, both default 0.0 (see
-    # glyph_poc.ALIGN_CARET_DROP_MM). Distinct from CUSTOMVALIGN* above,
-    # which is v2-faithful and a different shape - see
-    # spherical_machine._text2d_contours's docstring. .get() so a config
-    # predating these keys still loads.
-    g["Align_Caret_Drop_Mm"] = glyph_poc.effective_caret_drop_mm(cfg)
-    g["Align_Underscore_Lift_Mm"] = align.get("underscore_lift_mm", 0.0)
 
     e = cfg["element"]
     g["Sphere_OD"] = e["sphere_od"]

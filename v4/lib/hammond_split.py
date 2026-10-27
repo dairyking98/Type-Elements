@@ -84,6 +84,7 @@ import scad_primitives as sp
 import resin_support
 import cylinder_machine
 import glyph_poc
+import char_overrides
 import build_log
 
 _configured = False
@@ -173,16 +174,10 @@ def configure(config_path):
     g["Type_Size"] = font["size_mm"]
     g["FONT_SIZE_MM"] = font["size_mm"]  # for type_test.py/tune.py parity with every other machine
 
-    # Section spelled "font2" to match the Selectric family, which has the
-    # same feature under v2's own Font2_* names - one concept, one config
-    # spelling (CLAUDE.md "Pick one convention"). The INTERNAL globals keep
-    # v2/hammond_split.scad's Char_Mod* names, which are still the right
-    # cross-reference for this machine's own source. Old key accepted as a
-    # fallback so a config predating the rename keeps loading.
-    cm = cfg["font2"]
-    g["Char_Mod"] = cm["font2_chars"]
-    g["CHAR_MOD_FONT_PATH"] = cm["font2_path"]
-    g["Char_Mod_Size"] = cm["font2_size_mm"]
+    # Per-character settings - own font/size, x/y nudge, snap onto the
+    # baseline/descender (lib/char_overrides.py), resolved once here. The
+    # per sign (⅌) from another font is v2/hammond_split.scad's Char_Mod.
+    g["CHAR_OVERRIDES"] = char_overrides.resolve(cfg, g["FONT_PATH"], g["Type_Size"])
 
     label = cfg["label"]
     g["LOGO_FONT_PATH"] = label["font_path"]
@@ -212,17 +207,7 @@ def configure(config_path):
         "mode": align["mode"],
         "center_offset_mm": align["center_offset_mm"],
         "left_offset_mm": align["left_offset_mm"],
-        "modified_left_chars": align["modified_left_chars"],
-        "modified_left_offset_mm": align["modified_left_offset_mm"],
-        "modified_right_chars": align["modified_right_chars"],
-        "modified_right_offset_mm": align["modified_right_offset_mm"],
-        # per-character baseline overrides (both default 0.0) - see
-        # glyph_poc.ALIGN_CARET_DROP_MM. .get() so a config predating
-        # these keys still loads.
-        "caret_drop_mm": glyph_poc.effective_caret_drop_mm(cfg),
-        "underscore_lift_mm": align.get("underscore_lift_mm", 0.0),
-        # the per sign onto the baseline (glyph_poc.effective_per_raise_mm)
-        "per_raise_mm": glyph_poc.effective_per_raise_mm(cfg),
+        "char_offsets": char_overrides.offsets(g["CHAR_OVERRIDES"]),
     }
 
     e = cfg["element"]
@@ -573,9 +558,7 @@ def TextAssemble(side):
             build_log.progress_start(prefix, n, total, f"building {char!r} (row {baseline})")
             t0 = time.perf_counter()
             try:
-                is_mod = char in Char_Mod
-                font_path = CHAR_MOD_FONT_PATH if is_mod else FONT_PATH
-                size = Char_Mod_Size if is_mod else Type_Size
+                font_path, size = char_overrides.font_for(CHAR_OVERRIDES, char, FONT_PATH, Type_Size)
                 letter = LetterText(char, font_path, size)
             except Exception as e:
                 skipped.append((baseline, i, char, str(e)))
@@ -1024,7 +1007,7 @@ def CalibrationTextRing(side, test_char, vary_baseline, start, interval):
             angle = (1 + i) * Char_Theta if side == 0 else (-1 - (14 - i)) * Char_Theta
             build_log.progress_line(f"CalibrationTextRing side={side}", n, total,
                                      f"building {test_char!r} (row {baseline})")
-            letter = LetterText(test_char, FONT_PATH, Type_Size)
+            letter = LetterText(test_char, *char_overrides.font_for(CHAR_OVERRIDES, test_char, FONT_PATH, Type_Size))
             letter = sp.scad_transform(letter, *_text_placement_ops(angle, height))
             # Trim to this character's own angular slot so its Minkowski
             # draft skirt can't bleed into the neighbour's. Char_Theta is
