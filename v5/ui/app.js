@@ -12,12 +12,15 @@ import { zip, readZipText } from "./zip.js";
 // regrouped by what the user is doing. A machine only sees groups it has
 // something in; any section no group claims lands in Element.
 const GROUPS = [
-  { id: "typeface", label: "Typeface", icon: "Aa", sections: ["Font & Alignment", "Type test"], custom: "profiles",
-    blurb: "Pick a font and size it - a type test shows it flat, like a printed page. When you like it, save it as a profile, then render and print." },
-  { id: "adjust", label: "Font adjustment", icon: "◐", sections: ["Font adjustment"],
+  // ids stay as they were (remembered in te.group); labels and order follow
+  // the work: the main font, then the characters it lacks or places badly,
+  // then how heavy it all cuts
+  { id: "typeface", label: "Font", icon: "Aa", sections: ["Font & Alignment", "Type test"], custom: "profiles",
+    blurb: "Pick the main font and size it - a type test shows it flat, like a printed page. When you like it, save it as a profile, then render and print." },
+  { id: "layout", label: "Characters", icon: "⌨", sections: ["Character", "Row baselines"], custom: "layout",
+    blurb: "Which character sits in which slot, drawn in the real font - anything the font lacks is flagged red. Click a character to give it its own font, size, nudge or snap." },
+  { id: "adjust", label: "Stroke weight", icon: "◐", sections: ["Font adjustment"],
     blurb: "Thin or thicken the font's strokes - for a face that prints or looks too heavy (or too light) on this machine. The preview shows each character before and after, as it will be cut." },
-  { id: "layout", label: "Layout", icon: "⌨", sections: ["Character", "Row baselines"], custom: "layout",
-    blurb: "Which character sits in which slot, drawn in the real font. Anything the font lacks is flagged red." },
   { id: "element", label: "Element", icon: "◎", sections: ["Cosmetics", "Bands", "Ticks", "Cut groove & rib fit", "Element", "Per-row and per-half values"],
     blurb: "Physical dimensions of the element body - mostly real machine measurements." },
   { id: "branding", label: "Logo & label", icon: "✎", sections: ["Logo", "Label"],
@@ -145,7 +148,7 @@ const val = (key) => (key in S.edits ? S.edits[key] : fieldsByKey.value[key]?.va
 const dirty = computed(() => Object.keys(S.edits).length > 0 || S.rows !== null || S.overrides !== null);
 const layoutRows = computed(() => S.rows ?? S.data?.cfg?.layout?.rows ?? null);
 // Per-character settings (engine char_overrides): {char: {font_path, size_mm,
-// dx_mm, dy_mm, snap}}, set on the Layout page by clicking a character (the
+// dx_mm, dy_mm, snap}}, set on the Characters page by clicking a character (the
 // caret and underscore also from the Font card). S.overrides is the unsaved
 // map, null = as saved - like S.rows.
 const charOverrides = computed(() => S.overrides ?? S.data?.cfg?.char_overrides ?? {});
@@ -688,17 +691,17 @@ const SectionCard = {
         <FontField v-for="f in fonts" :key="f.key" :f="f" :sample="sampleFor(f.key)" />
         <FieldInput v-for="f in plain" :key="f.key" :f="f" />
       </div>
-      <div v-if="lists.length" class="help" style="margin-top:12px">Edited on the Layout page: {{ lists.map(f => f.label).join(', ') }}.</div>
+      <div v-if="lists.length" class="help" style="margin-top:12px">Edited on the Characters page: {{ lists.map(f => f.label).join(', ') }}.</div>
       <slot></slot>
     </div>
   </section>`,
 };
 
-// The Typeface page's main card. Most people only change the font and its
+// The Font page's main card. Most people only change the font and its
 // size, so those are all it shows; alignment and draft angle are one click
 // away under Advanced, with the caret drop and underscore lift - shortcuts
 // to the "^" and "_" entries of the per-character settings, which every
-// other character gets on the Layout page.
+// other character gets on the Characters page.
 const SIMPLE_FONT_KEYS = ["path", "size_mm", "composer_cap_height", "draft_angle_deg"];
 const FontCard = {
   props: ["s"],
@@ -747,7 +750,7 @@ const FontCard = {
   <section class="card advanced" :class="{ folded: !S.fontAdvanced }">
     <div class="card-head fold" @click="toggle(!S.fontAdvanced)" :title="(S.fontAdvanced ? 'Hide' : 'Show') + ' these settings'">
       <span class="fold-arrow">{{ S.fontAdvanced ? '▾' : '▸' }}</span>
-      <h2>Advanced font settings</h2><span class="sub">alignment, caret and underscore, draft</span>
+      <h2>Alignment &amp; draft</h2><span class="sub">centering, caret and underscore, draft angle</span>
       <span v-if="(advChanged + charChanged('^') + charChanged('_')) && !S.fontAdvanced" class="chip dirty">{{ advChanged + charChanged('^') + charChanged('_') }} changed</span>
     </div>
     <div class="card-body" v-if="S.fontAdvanced">
@@ -771,7 +774,7 @@ const FontCard = {
         </div>
       </div>
       <p class="help" style="margin:12px 0 0">Any other character - a different font where this one lacks it, its own size, a nudge -
-        <a href="#" @click.prevent="toLayout">click it on the Layout page</a>. The caret and underscore settings above are the same as clicking ^ and _ there.</p>
+        <a href="#" @click.prevent="toLayout">click it on the Characters page</a>. The caret and underscore settings above are the same as clicking ^ and _ there.</p>
     </div>
   </section>`,
 };
@@ -863,7 +866,7 @@ const ProfilesCard = {
   <section class="card" id="profiles-card">
     <div class="card-head"><h2>Font profiles</h2><span class="sub">{{ active ? (dirty ? 'Edited from ' : 'Using ') + active.name : 'Current settings match no profile' }}</span></div>
     <div class="card-body">
-      <p class="help" style="margin-top:0">A profile is a font plus everything on the Font card, and each character's own settings from the Layout page. Click one to switch to it; save one when you find a setting you like, and it's there for every machine.</p>
+      <p class="help" style="margin-top:0">A profile is a font plus everything on the Font card, and each character's own settings (Characters page) and the stroke weight. Click one to switch to it; save one when you find a setting you like, and it's there for every machine.</p>
       <div class="profile-list">
         <div v-for="p in [...mine, ...builtin]" :key="p.name" class="profile" :class="{ on: p.active }" :title="p.active ? 'The current settings' : 'Switch to this profile'" @click="!p.active && renaming !== p.name && apply(p)">
           <template v-if="renaming === p.name">
@@ -891,7 +894,7 @@ const ProfilesCard = {
   </section>`,
 };
 
-// The Layout page's per-character settings: click a character and strike it
+// The Characters page's per-character settings: click a character and strike it
 // in another font or size, nudge it, or snap it onto the baseline / the
 // descender line - with a live 2D preview between neighbours (the engine's
 // weight_preview, so it is the outline that gets cut). Keyed by character
@@ -1265,11 +1268,11 @@ const ToolsPage = {
 `,
 };
 
-// Type test plate on the Typeface page: render a flat plate of text in the
+// Type test plate on the Font page: render a flat plate of text in the
 // current font/alignment, optionally (AutoSampleSwitch) re-rendering after
 // every change - a setting or a character's own settings - so a size or
 // offset tweak shows up in the 3D view a few seconds later. It prints what
-// the last type test printed (the configured text, or a Layout page row).
+// the last type test printed (the configured text, or a Characters page row).
 let autoTimer = null, autoPending = false;
 watch(() => JSON.stringify([S.edits, S.overrides]), () => {
   if (!S.typeTestAuto || !(Object.keys(S.edits).length || S.overrides !== null)) return;

@@ -1039,7 +1039,7 @@ def _geom_svg(geom):
 
 
 def weight_preview(body):
-    """Font adjustment's live preview, and the Layout page's character
+    """Font adjustment's live preview, and the Characters page's character
     preview: each character of `text` before and after glyph_poc.
     adjust_weight, as the build would thin/thicken it - in its own font and
     size and nudged by its char_overrides entry, the way the element places
@@ -1183,7 +1183,7 @@ def output_path(cfg, suffix=None):
 def type_test_command(machine, cfg, text=None):
     """Mirrors tune.py's action_render_type_test flag-for-flag, reading the
     saved running config. `text` (optional) replaces the configured type
-    test text - the Layout page renders the row a character sits in."""
+    test text - the Characters page renders the row a character sits in."""
     _master, running = paths(machine)
     v = {f["key"]: f["value"] for s in schema(machine, cfg) for f in s["fields"]}
     tt = cfg.get("type_test") or {}
@@ -1320,11 +1320,18 @@ def _profiles_root():
     return PROFILES_DIR or CONFIG_DIR
 
 
+# Stroke weight travels with a profile too: how heavy a face cuts is as much
+# a property of the font on this machine as its size or its missing ¢.
+PROFILE_WEIGHT_KEYS = ("weight_offset_mm", "weight_algorithm", "weight_join", "weight_mitre_limit",
+                       "skeleton_vertical_weight", "skeleton_horizontal_weight")
+
+
 def profile_field_paths(machine):
-    """The Font & Alignment table's paths, plus the per-character map - a
-    font's fixes (a ¢ from another font, a dropped caret) travel with it."""
+    """The Font & Alignment table's paths, plus the per-character map (a
+    font's fixes - a ¢ from another font, a dropped caret) and the stroke
+    weight (font_adjust)."""
     return ([list(f[1]) for f in tune.SECTIONS_BY_MACHINE.get(machine, {}).get("Font & Alignment", [])]
-            + [list(tune.CHAR_OVERRIDES_PATH)])
+            + [list(tune.CHAR_OVERRIDES_PATH)] + [["font_adjust", k] for k in PROFILE_WEIGHT_KEYS])
 
 
 def _profile_entries(machine):

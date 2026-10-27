@@ -34,11 +34,11 @@ alignment:
   x_pos_offset: 1.20        # v2 X_Pos_Offset_Composer_ (ibm.scad:221) - CRITICAL, see file header comment
   y_pos_offset: -1.30       # v2 Y_Pos_Offset_Composer (ibm.scad:224) - CRITICAL, see file header comment
 
-# Per-character settings, keyed by character - edited on the Layout page
-# (click a character). font_path / size_mm: strike it in another font or
-# size (blank = the main one). dx_mm / dy_mm: nudge right / up. snap:
-# baseline | descender puts the bottom of its ink on that line, measured
-# in its own font. See lib/char_overrides.py.
+# Per-character settings, keyed by character - edited on the web app's
+# Characters page (click a character). font_path / size_mm: strike it in
+# another font or size (blank = the main one). dx_mm / dy_mm: nudge
+# right / up. snap: baseline | descender puts the bottom of its ink on
+# that line, measured in its own font. See lib/char_overrides.py.
 char_overrides:
   "¼": {font_path: "/home/lchau/github/Type-Elements/v5/browser/fonts/FreeSerif.ttf", size_mm: 1.764290755116443}
   "½": {font_path: "/home/lchau/github/Type-Elements/v5/browser/fonts/FreeSerif.ttf", size_mm: 1.764290755116443}

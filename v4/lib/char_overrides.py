@@ -246,11 +246,11 @@ def _drop_section(text, key):
 
 # ------------------------------------------------------------ writing
 
-HEADER = ("# Per-character settings, keyed by character - edited on the Layout page\n"
-          "# (click a character). font_path / size_mm: strike it in another font or\n"
-          "# size (blank = the main one). dx_mm / dy_mm: nudge right / up. snap:\n"
-          "# baseline | descender puts the bottom of its ink on that line, measured\n"
-          "# in its own font. See lib/char_overrides.py.\n")
+HEADER = ("# Per-character settings, keyed by character - edited on the web app's\n"
+          "# Characters page (click a character). font_path / size_mm: strike it in\n"
+          "# another font or size (blank = the main one). dx_mm / dy_mm: nudge\n"
+          "# right / up. snap: baseline | descender puts the bottom of its ink on\n"
+          "# that line, measured in its own font. See lib/char_overrides.py.\n")
 
 
 def _num(v):

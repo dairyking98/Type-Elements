@@ -988,7 +988,7 @@ FONT_FIELDS_SELECTRIC12 = [
 # Composer-only: sizes type by CAP HEIGHT (font.composer_cap_height/2.834
 # = Font_Size_Selected, v2's own fixed conversion, ibm.scad:186,190) - not
 # direct point size like Selectric I/II & III. Per-character nudges
-# (char_overrides, Layout page) are especially print-critical here - see
+# (char_overrides, Characters page) are especially print-critical here - see
 # config/selectric_composer.yaml's header comment (explicit user directive
 # on alignment fidelity).
 FONT_FIELDS_SELECTRIC_COMPOSER = [

@@ -27,11 +27,11 @@ alignment:
   center_offset_mm: 0.0
   left_offset_mm: 0.0
 
-# Per-character settings, keyed by character - edited on the Layout page
-# (click a character). font_path / size_mm: strike it in another font or
-# size (blank = the main one). dx_mm / dy_mm: nudge right / up. snap:
-# baseline | descender puts the bottom of its ink on that line, measured
-# in its own font. See lib/char_overrides.py.
+# Per-character settings, keyed by character - edited on the web app's
+# Characters page (click a character). font_path / size_mm: strike it in
+# another font or size (blank = the main one). dx_mm / dy_mm: nudge
+# right / up. snap: baseline | descender puts the bottom of its ink on
+# that line, measured in its own font. See lib/char_overrides.py.
 char_overrides:
   "^": {snap: descender}
 
