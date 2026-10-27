@@ -154,7 +154,8 @@ details.adv[open] > summary::before { content: "▾ "; }
 .key:hover { border-color: var(--accent); }
 .key.sel { outline: 2px solid var(--accent); outline-offset: 1px; }
 .key.missing, .key.blank { background: var(--bad-soft); border-color: var(--bad); color: var(--bad); }
-.key.f2::after { content: "2"; position: absolute; top: 2px; right: 4px; font: 9px var(--sans); color: var(--text-3); }
+/* a character with its own settings (font, size, nudge, snap - char_overrides) */
+.key.ov::after, .keycap .kc.ov::after { content: ""; position: absolute; top: 3px; right: 3px; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
 .key.space { color: var(--text-3); font-size: 14px; }
 .glyph-pal { display: flex; flex-wrap: wrap; gap: 4px; max-height: 220px; overflow-y: auto; padding: 4px; }
 .glyph-pal button { width: 36px; height: 40px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); font-size: 20px; cursor: pointer; }
@@ -402,3 +403,21 @@ details.adv > summary:hover { color: var(--text); }
 .wp-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11px; color: var(--text-2); margin-top: 6px; }
 .wp-legend .sw { display: inline-block; width: 14px; height: 8px; margin-right: 4px; border: 1.5px solid; border-radius: 2px; vertical-align: middle; }
 .wp-legend .sw.ink { background: var(--ink); border-color: var(--ink); }
+
+/* Layout page: one character's own settings (CharCard) */
+.char-card { border-top: 1px solid var(--line); margin: 4px 0 16px; padding-top: 14px; }
+.char-card-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+.char-card-head h3 { margin: 0; font-size: 15px; }
+.char-card-head .ch { font-size: 18px; }
+.char-card-head .sub { font-size: 12px; color: var(--text-3); }
+.char-card-head .spacer, .char-font .spacer { flex: 1; }
+.char-font { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; margin-bottom: 12px;
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; }
+.char-font .name { font-size: 18px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.char-tt { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.wp-ctx { opacity: .35; }
+.wp-desc { stroke-dasharray: 0.08 0.12; }
+.switch.auto-sample { height: 28px; font-size: 12.5px; color: var(--text-2); }
+.switch.auto-sample input { width: 28px; height: 16px; }
+.switch.auto-sample input::after { width: 12px; height: 12px; }
+.switch.auto-sample input:checked::after { left: 14px; }
