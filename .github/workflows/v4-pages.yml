@@ -2,7 +2,7 @@ name: v4 site → GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches: [main, publish]   # publish: `git push origin web-gui:publish` puts that branch online
     paths:
       - "v4/site/**"
       - "v4/README.md"

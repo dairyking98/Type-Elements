@@ -17,13 +17,18 @@ twitter:
   card: summary_large_image
 url: "https://type-elements.leonardchau.com"
 baseurl: ""
-theme: minima
 markdown: kramdown
 permalink: pretty
 
-minima:
-  skin: dark
-  date_format: "%Y-%m-%d"
+# The bar under the header picture (_layouts/default.html); every page is in the side column.
+top_nav:
+  - {title: "Type Elements", url: /}
+  - {title: "Open the app", url: /app/}
+  - {title: "How it works", url: /how-it-works/}
+  - {title: "Machines", url: /machines/}
+  - {title: "Accessories", url: /accessories/}
+  - {title: "Roadmap", url: /roadmap/}
+  - {title: "Changelog", url: /changelog/}
 
 header_pages:
   - v5.md
@@ -38,7 +43,7 @@ header_pages:
   - readme.md
   - license.md
 
-# Footer licence line, rendered by _includes/footer.html. Kept here
+# Footer licence line, rendered by _layouts/default.html. Kept here
 # rather than in the template so the wording is a config edit. The site
 # serves downloadable STLs, so the non-commercial term needs to be
 # visible on every page, not only in the repo's LICENSE files.
@@ -50,7 +55,7 @@ license:
   designs_url: "https://creativecommons.org/licenses/by-nc-sa/4.0/"
 
 # Off-site nav entries, appended after header_pages by
-# _includes/header.html. The project story (collaborators, real prints,
+# _layouts/default.html. The project story (collaborators, real prints,
 # the machines) lives on the main site; this one is the technical docs.
 external_nav:
   # v5's web app, published alongside this site at /app/ by the deploy
@@ -62,6 +67,7 @@ external_nav:
 
 exclude:
   - sync_docs.sh
+  - build_local.sh
   - Gemfile
   - Gemfile.lock
   - vendor/
