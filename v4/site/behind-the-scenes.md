@@ -5,7 +5,7 @@ title: Behind the scenes
 
 A few of the concrete bugs and dead ends that shaped v4's current
 design. The full, chronological version of all of this lives in the
-[changelog](changelog).
+[changelog](/changelog/).
 
 ## The double-counted overlap
 

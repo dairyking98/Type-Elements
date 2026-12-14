@@ -121,7 +121,7 @@ const S = reactive({
   build: { target: "element", crossSection: false, crossAngle: 0, cutBodies: false, stl: null, last: null },
   coverage: { chars: "", dir: "", deep: false, report: false },
   legendStamp: 0, legendSettings: null, fonts: null, picker: null, toast: null,
-  theme: (localStorage.getItem("te.themePicked") && localStorage.getItem("te.theme")) || "dark", view: "settings",  configs: null,   // theme: dark unless the visitor picked one
+  theme: (localStorage.getItem("te.themePicked") && localStorage.getItem("te.theme")) || "light", view: "settings",  configs: null,   // theme: light (leonardchau.com's colours) unless the visitor picked one
   engineDown: false, engineUrl: "", connecting: false, shared: false, forceDesktop: false,
   typeTestAuto: (() => { try { return !!localStorage.getItem("te.typeTestAuto"); } catch { return false; } })(),
   sync: { status: "none", name: null, count: 0, error: "" },   // fonts folder (fontsync.js)
