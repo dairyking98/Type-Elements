@@ -1,11 +1,11 @@
 import { createApp, reactive, ref, computed, watch, nextTick, onMounted } from "vue";
-import { engine } from "./engine.js?v=069d669bca";
-import { Viewer } from "./viewer.js?v=069d669bca";
-import { progressTracker } from "./progress.js?v=069d669bca";
-import * as fontsync from "./fontsync.js?v=069d669bca";
-import * as localfonts from "./localfonts.js?v=069d669bca";
-import { missingIn } from "./coverage.js?v=069d669bca";
-import { zip, readZipText } from "./zip.js?v=069d669bca";
+import { engine } from "./engine.js?v=4ab9f044bc";
+import { Viewer } from "./viewer.js?v=4ab9f044bc";
+import { progressTracker } from "./progress.js?v=4ab9f044bc";
+import * as fontsync from "./fontsync.js?v=4ab9f044bc";
+import * as localfonts from "./localfonts.js?v=4ab9f044bc";
+import { missingIn } from "./coverage.js?v=4ab9f044bc";
+import { zip, readZipText } from "./zip.js?v=4ab9f044bc";
 
 // ---------------------------------------------------------------- grouping
 // tune.py's per-machine sections (plus the controls it built by hand),
@@ -118,7 +118,7 @@ const S = reactive({
   build: { target: "element", crossSection: false, crossAngle: 0, cutBodies: false, stl: null, last: null },
   coverage: { chars: "", dir: "", deep: false, report: false },
   legendStamp: 0, legendSettings: null, fonts: null, picker: null, toast: null,
-  theme: (localStorage.getItem("te.themePicked") && localStorage.getItem("te.theme")) || "dark", view: "settings",  configs: null,   // theme: dark unless the visitor picked one
+  theme: (localStorage.getItem("te.themePicked") && localStorage.getItem("te.theme")) || "light", view: "settings",  configs: null,   // theme: light (leonardchau.com's colours) unless the visitor picked one
   engineDown: false, engineUrl: "", connecting: false, shared: false, forceDesktop: false,
   typeTestAuto: (() => { try { return !!localStorage.getItem("te.typeTestAuto"); } catch { return false; } })(),
   sync: { status: "none", name: null, count: 0, error: "" },   // fonts folder (fontsync.js)

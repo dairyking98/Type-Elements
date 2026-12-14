@@ -1,25 +1,26 @@
 :root {
-  --bg: #f4f5f7;
-  --panel: #ffffff;
-  --panel-2: #f8f9fb;
-  --line: #e3e6eb;
-  --line-strong: #cfd4dc;
-  --text: #1b1f24;
-  --text-2: #5b6470;
-  --text-3: #8a929d;
+  /* the colours of leonardchau.com */
+  --bg: #ffffff;
+  --panel: #fbf8ee;
+  --panel-2: #f1e9d0;
+  --line: #ddd2ac;
+  --line-strong: #b9ab7d;
+  --text: #222222;
+  --text-2: #4a4436;
+  --text-3: #6f6750;
   --ink: #000;               /* font previews: full-contrast type, like ink on paper */
-  --accent: #2f6fde;
-  --accent-soft: #e8f0fd;
-  --ok: #1f8a4c;
-  --ok-soft: #e6f4ec;
-  --warn: #b25e09;
-  --warn-soft: #fdf1e3;
-  --bad: #c62f2f;
-  --bad-soft: #fbe9e9;
-  --radius: 10px;
-  --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .08);
+  --accent: #b01c1c;
+  --accent-soft: #f6e3cf;
+  --ok: #1f7a43;
+  --ok-soft: #e6f0df;
+  --warn: #945000;
+  --warn-soft: #fdf0d5;
+  --bad: #b00000;
+  --bad-soft: #fbe5e0;
+  --radius: 0px;
+  --shadow: none;
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --sans: Verdana, "DejaVu Sans", Geneva, sans-serif;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -39,9 +40,16 @@
   --shadow: 0 1px 2px rgba(0, 0, 0, .4); color-scheme: dark;
 }
 
+/* ---------- leonardchau.com look: tan bar, red serif headings, square corners ---------- */
+:root :is(.btn, .select, .input, .nav-item, .chip, .note, .brand .dot) { border-radius: 0; }
+:root :is(.brand, .page-head h1) { font-family: Georgia, "Times New Roman", serif; }
+:root[data-theme="light"] .brand, :root[data-theme="light"] .page-head h1 { color: var(--accent); }
+:root[data-theme="light"] .topbar { background: linear-gradient(#efe6c8, #d9cba0); border-bottom-color: #8c7a45; }
+:root[data-theme="light"] .card-head { background: #eee3c2; }
+
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
-body { background: var(--bg); color: var(--text); font: 14px/1.45 var(--sans); -webkit-font-smoothing: antialiased; }
+body { background: var(--bg); color: var(--text); font: 12px/1.45 var(--sans); -webkit-font-smoothing: antialiased; }
 button, input, select, textarea { font: inherit; color: inherit; }
 #app { height: 100%; }
 
