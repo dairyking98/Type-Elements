@@ -29,7 +29,8 @@ shows here too. The bar's links are _config.yml's `top_nav`; the side column lis
 </head>
 <body>
 <div id="hd"><a href="{{ home }}/"><picture><source media="(max-width:640px)" srcset="{{ home }}/assets/img/site/header-phone.jpg"><img src="{{ home }}/assets/img/site/header.jpg" width="1100" height="118" alt="Leonard's Workshop"></picture></a></div>
-<div id="nav">
+<div id="nav"><a href="{{ home }}/">Home</a><a href="{{ home }}/collections/typewriters/">Typewriters</a><a href="{{ home }}/projects/type-elements/typefaces/">Fonts</a><a href="{{ home }}/projects/">Projects</a><a href="{{ home }}/tools/" class="in">Tools</a><a href="{{ home }}/resume/">Resume</a><a href="{{ home }}/about/">About</a></div>
+<div id="subnav"><span class="t">Type Elements:</span>
 {%- for n in site.top_nav -%}
 {%- if n.url == page.url -%}<b>{{ n.title }}</b>{%- else -%}<a href="{{ n.url | relative_url }}">{{ n.title }}</a>{%- endif -%}
 {%- endfor -%}
@@ -42,8 +43,7 @@ shows here too. The bar's links are _config.yml's `top_nav`; the side column lis
 <a href="https://github.com/dairyking98/Type-Elements">Source on GitHub</a></div>
 <div class="bar">Reading</div><div class="bx">
 {%- for p in site.header_pages -%}{%- assign q = site.pages | where: "path", p | first -%}{%- if q.title -%}<a href="{{ q.url | relative_url }}">{{ q.title | escape }}</a><br>{%- endif -%}{%- endfor -%}</div>
-<div class="bar">Leonard's Workshop</div><div class="bx"><a href="{{ home }}/">Home</a><br><a href="{{ home }}/collections/typewriters/">Typewriters</a><br><a href="{{ home }}/projects/type-elements/typefaces/">Fonts</a><br><a href="{{ home }}/projects/">Projects</a><br><a href="{{ home }}/about/">About</a></div>
-<div class="bar">My other sites</div><div class="bx"><a href="{{ home }}/Digitype/">Digitype</a><br><a href="{{ home }}/typewriters-patents/">Typewriters &amp; Patents</a></div>
+<div class="bar">More tools</div><div class="bx"><a href="{{ home }}/Digitype/">Digitype</a><br><a href="{{ home }}/typewriters-patents/">Typewriters &amp; Patents</a><br><a href="{{ home }}/tools/">All tools</a></div>
 </td></tr></table>
 <div id="ft">{{ site.license.copyright | escape }} &middot; Software under <a href="{{ site.license.code_url }}">{{ site.license.code | escape }}</a> &middot;
 Designs, models and documentation under <a href="{{ site.license.designs_url }}">{{ site.license.designs | escape }}</a>.<br>

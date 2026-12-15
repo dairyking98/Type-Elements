@@ -22,7 +22,7 @@ permalink: pretty
 
 # The bar under the header picture (_layouts/default.html); every page is in the side column.
 top_nav:
-  - {title: "Type Elements", url: /}
+  - {title: "About", url: /}
   - {title: "Open the app", url: /app/}
   - {title: "How it works", url: /how-it-works/}
   - {title: "Machines", url: /machines/}
