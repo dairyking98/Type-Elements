@@ -14,7 +14,7 @@ a real Minkowski sum, every assembly step is a real boolean, and each of
 the **15 supported machines** is driven by its own config YAML with an
 interactive TUI (`tune.py`) for editing and live-previewing it.
 
-- **[Live documentation site](https://type-elements.leonardchau.com)**
+- **[Live documentation site](https://leonardchau.com/Type-Elements/)**
 - [`v4/README.md`](v4/README.md) - setup, usage, architecture
 - [`v4/LAYOUT_TRANSCRIPTION.md`](v4/LAYOUT_TRANSCRIPTION.md) - how the
   keyboard layouts were transcribed from real manufacturer type catalogs

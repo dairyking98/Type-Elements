@@ -33,7 +33,7 @@ lives in its own document so this one stays short:
 | [`CLAUDE.md`](CLAUDE.md) | Conventions and hard-won invariants - read before changing geometry code |
 | [`SESSION_LOG.md`](SESSION_LOG.md) | Chronological development history and the current resume point |
 
-Rendered at **[type-elements.leonardchau.com](https://type-elements.leonardchau.com)**.
+Rendered at **[leonardchau.com/Type-Elements](https://leonardchau.com/Type-Elements/)**.
 The project story - collaborators, real prints, the machines themselves -
 is at [leonardchau.com/projects/type-elements](https://leonardchau.com/projects/type-elements/).
 
