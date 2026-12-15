@@ -1,11 +1,11 @@
 import { createApp, reactive, ref, computed, watch, nextTick, onMounted } from "vue";
-import { engine } from "./engine.js?v=4ab9f044bc";
-import { Viewer } from "./viewer.js?v=4ab9f044bc";
-import { progressTracker } from "./progress.js?v=4ab9f044bc";
-import * as fontsync from "./fontsync.js?v=4ab9f044bc";
-import * as localfonts from "./localfonts.js?v=4ab9f044bc";
-import { missingIn } from "./coverage.js?v=4ab9f044bc";
-import { zip, readZipText } from "./zip.js?v=4ab9f044bc";
+import { engine } from "./engine.js?v=f6c55babea";
+import { Viewer } from "./viewer.js?v=f6c55babea";
+import { progressTracker } from "./progress.js?v=f6c55babea";
+import * as fontsync from "./fontsync.js?v=f6c55babea";
+import * as localfonts from "./localfonts.js?v=f6c55babea";
+import { missingIn } from "./coverage.js?v=f6c55babea";
+import { zip, readZipText } from "./zip.js?v=f6c55babea";
 
 // ---------------------------------------------------------------- grouping
 // tune.py's per-machine sections (plus the controls it built by hand),
@@ -1631,7 +1631,7 @@ const App = {
     // page instead of install steps they can't follow.
     const phone = computed(() => !S.forceDesktop && matchMedia("(pointer: coarse)").matches && innerWidth < 900);
     const shareLink = async () => {
-      const url = "https://type-elements.leonardchau.com/app/";
+      const url = "https://leonardchau.com/Type-Elements/app/";
       try {
         if (navigator.share) await navigator.share({ title: "Type Elements", text: "Typewriter type elements from any font - open on a computer", url });
         else { await navigator.clipboard.writeText(url); S.shared = true; }
@@ -1702,20 +1702,20 @@ const App = {
              viewerEl, logRef, searchHits, jumpTo, groupOf, engine, applyTheme, pickTheme, badGlyphs, openGroup,
              cancel: () => engine.cancel(), baseName, location,
              // the site's home page: same origin on the hosted site, the public site otherwise
-             homeUrl: location.protocol === "https:" ? "/" : "https://type-elements.leonardchau.com/" };
+             homeUrl: location.protocol === "https:" ? "../" : "https://leonardchau.com/Type-Elements/" };
   },
   template: `
   <div v-if="S.phoneLanding" class="connect">
     <div class="connect-card phone-card">
       <div class="brand" style="font-size:20px;margin-bottom:6px"><span class="dot">T</span>Type Elements</div>
-      <img src="https://type-elements.leonardchau.com/assets/og/selectric-render.png" alt="A generated IBM Selectric typeball" class="phone-hero">
+      <img src="https://leonardchau.com/Type-Elements/assets/og/selectric-render.png" alt="A generated IBM Selectric typeball" class="phone-hero">
       <h1>Typewriter type elements, from any font.</h1>
       <p>Pick a machine, choose a typeface, arrange the keyboard, and export a print-ready 3D model of a working Selectric ball, Blickensderfer wheel or Hammond shuttle.</p>
       <p class="note info" style="margin:14px 0">Best on a computer. It runs entirely in your browser, which is a lot to ask of a phone - it may be slow or run out of memory.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn primary" @click="shareLink">{{ S.shared ? 'Link copied' : 'Send this link to myself' }}</button>
-        <a class="btn" href="/">Read about it</a>
-        <a class="btn ghost" href="/v5-performance/">How fast is it?</a>
+        <a class="btn" href="../">Read about it</a>
+        <a class="btn ghost" href="../v5-performance/">How fast is it?</a>
       </div>
       <p class="help" style="margin-top:14px"><a href="#" @click.prevent="tryOnPhone">Try it here anyway</a></p>
     </div>
