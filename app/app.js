@@ -1,11 +1,11 @@
 import { createApp, reactive, ref, computed, watch, nextTick, onMounted } from "vue";
-import { engine } from "./engine.js?v=f6c55babea";
-import { Viewer } from "./viewer.js?v=f6c55babea";
-import { progressTracker } from "./progress.js?v=f6c55babea";
-import * as fontsync from "./fontsync.js?v=f6c55babea";
-import * as localfonts from "./localfonts.js?v=f6c55babea";
-import { missingIn } from "./coverage.js?v=f6c55babea";
-import { zip, readZipText } from "./zip.js?v=f6c55babea";
+import { engine } from "./engine.js?v=8b4337f87f";
+import { Viewer } from "./viewer.js?v=8b4337f87f";
+import { progressTracker } from "./progress.js?v=8b4337f87f";
+import * as fontsync from "./fontsync.js?v=8b4337f87f";
+import * as localfonts from "./localfonts.js?v=8b4337f87f";
+import { missingIn } from "./coverage.js?v=8b4337f87f";
+import { zip, readZipText } from "./zip.js?v=8b4337f87f";
 
 // ---------------------------------------------------------------- grouping
 // tune.py's per-machine sections (plus the controls it built by hand),
