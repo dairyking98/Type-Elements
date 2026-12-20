@@ -1116,7 +1116,12 @@ def GaugeText(offset):
         cursor += advance_mm
     total_width = cursor
     text_mesh = sp.union_all(parts)
-    text_mesh.apply_translation([-total_width / 2.0, 0, 0])
+    # centre on the glyphs' real extent in both directions (v2's halign/valign
+    # "center"), not on the baseline or the advance width - otherwise the label
+    # sits off the wall's centre (across the line by the baseline, along it by
+    # the side bearings)
+    (x_min, y_min, _), (x_max, y_max, _) = text_mesh.bounds
+    text_mesh.apply_translation([-(x_min + x_max) / 2.0, -(y_min + y_max) / 2.0, 0])
 
     # v2 source order is translate() THEN rotate([0,90,0]) (translate
     # outermost) - scad_transform's ops list must match that top-to-bottom
