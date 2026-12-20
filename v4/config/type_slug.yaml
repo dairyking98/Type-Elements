@@ -13,7 +13,7 @@ font:
   # Default face (2026-10-20): FreeMono ExtraLight (bundled, GPL font exception) at 3.0 mm, 10 CPI
   # - before that Antikor Mono Hairline at 3.0 mm, 10 CPI, which replaced CMU Typewriter Text.ttf at 3.3 mm;
   # the notes below are about the original face.
-  path: "/home/lchau/github/Type-Elements/v5/browser/fonts/FreeMono-ExtraLight.ttf"
+  path: "/home/chaule/projects/typewriters/Type-Elements/v5/browser/fonts/FreeMono-ExtraLight.ttf"
   size_mm: 3.0           # was 3.3: v1 Type_Size ("CMU Typewriter Text" preset)
   name: "CMU Typewriter Text"
 
@@ -77,7 +77,7 @@ logo:
 
 label:
   text: "© Leonard Chau 2023"          # v1 Copyright_Text (TypeSlug.scad:44)
-  font_path: "/home/lchau/github/Type-Elements/v5/browser/fonts/OCRA-TE.ttf"  # v1 Copyright_Font "Courier Prime"
+  font_path: "/home/chaule/projects/typewriters/Type-Elements/v5/browser/fonts/OCRA-TE.ttf"  # v1 Copyright_Font "Courier Prime"
   label_depth_mm: 0.1                          # v1 Copyright_Depth
 
 element:

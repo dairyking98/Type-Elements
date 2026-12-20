@@ -10,15 +10,15 @@ values:
   build.draft_angle_deg: 75.0
   char_overrides:
     ¼:
-      font_path: /home/lchau/github/Type-Elements/v5/browser/fonts/FreeSerif.ttf
+      font_path: /home/chaule/projects/typewriters/Type-Elements/v5/browser/fonts/FreeSerif.ttf
       size_mm: 1.764290755116443
     ½:
-      font_path: /home/lchau/github/Type-Elements/v5/browser/fonts/FreeSerif.ttf
+      font_path: /home/chaule/projects/typewriters/Type-Elements/v5/browser/fonts/FreeSerif.ttf
       size_mm: 1.764290755116443
     ¾:
-      font_path: /home/lchau/github/Type-Elements/v5/browser/fonts/FreeSerif.ttf
+      font_path: /home/chaule/projects/typewriters/Type-Elements/v5/browser/fonts/FreeSerif.ttf
       size_mm: 1.764290755116443
     ^:
       snap: descender
   font.composer_cap_height: 7.0
-  font.path: /home/lchau/github/Type-Elements/v5/browser/fonts/FreeMono-ExtraLight.ttf
+  font.path: /home/chaule/projects/typewriters/Type-Elements/v5/browser/fonts/FreeMono-ExtraLight.ttf

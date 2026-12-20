@@ -40,7 +40,7 @@ font:
   # the notes below are about the original face.
   # v2's real value is the font family name "Kurinto Type" (Type_Size=2.7),
   # not a file path - this is that font's real regular-weight file.
-  path: "/home/lchau/github/Type-Elements/v5/browser/fonts/FreeMono-ExtraLight.ttf"
+  path: "/home/chaule/projects/typewriters/Type-Elements/v5/browser/fonts/FreeMono-ExtraLight.ttf"
   size_mm: 3.0
 
 element:

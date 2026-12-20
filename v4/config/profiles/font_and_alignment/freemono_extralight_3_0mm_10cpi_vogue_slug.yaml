@@ -11,5 +11,5 @@ values:
   char_overrides:
     ^:
       snap: descender
-  font.path: /home/lchau/github/Type-Elements/v5/browser/fonts/FreeMono-ExtraLight.ttf
+  font.path: /home/chaule/projects/typewriters/Type-Elements/v5/browser/fonts/FreeMono-ExtraLight.ttf
   font.size_mm: 3.0

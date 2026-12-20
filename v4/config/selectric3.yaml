@@ -17,7 +17,7 @@ font:
   # the notes below are about the original face.
   # Same substitute as config/selectric12.yaml (v2's real value is the
   # system font name "Arial")
-  path: "/home/lchau/github/Type-Elements/v5/browser/fonts/FreeMono-ExtraLight.ttf"
+  path: "/home/chaule/projects/typewriters/Type-Elements/v5/browser/fonts/FreeMono-ExtraLight.ttf"
   size_mm: 3.0          # was 2.4: v2 Font_Size (ibm.scad:184) - S3 reuses S12's Font_Size directly (All_Font_Sizes[2]=Font_Size), own copy here
   name: "Arial"         # v2 Font - engraved typeface-label text only
 
@@ -116,8 +116,8 @@ label:
   show_number: true             # v2: `if (Render_Mode!=0)` (ibm.scad:988) - true for Selectric III
   label_no: "10"
   label_text_override: ""
-  label_no_font_override: "/home/lchau/github/Type-Elements/v5/browser/fonts/OCRA-TE.ttf"
-  label_font_override: "/home/lchau/github/Type-Elements/v5/browser/fonts/OCRA-TE.ttf"
+  label_no_font_override: "/home/chaule/projects/typewriters/Type-Elements/v5/browser/fonts/OCRA-TE.ttf"
+  label_font_override: "/home/chaule/projects/typewriters/Type-Elements/v5/browser/fonts/OCRA-TE.ttf"
   no_label_size: 2.0
   no_label_offset: 0.0
   font_label_size: 2.0

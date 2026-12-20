@@ -17,7 +17,7 @@ font:
   # FreeSans is the standard metric-compatible substitute for v2's real
   # value "Arial" (a system font name, not a file path) - same convention
   # as config/postal.yaml's FreeMono substitution for "FreeMono:style=Bold".
-  path: "/home/lchau/github/Type-Elements/v5/browser/fonts/FreeMono-ExtraLight.ttf"
+  path: "/home/chaule/projects/typewriters/Type-Elements/v5/browser/fonts/FreeMono-ExtraLight.ttf"
   size_mm: 3.0          # was 2.4: v2 Font_Size (ibm.scad:184) - S12 uses direct point size, not Composer's cap-height convention
   name: "Arial"         # v2 Font - used ONLY as the literal engraved typeface-label text (FontName()), not for glyph rendering
 
@@ -118,8 +118,8 @@ label:
   show_number: true            # v2: `if (Render_Mode!=0)` in Labels() (ibm.scad:988) - true for Selectric I/II and III, false for Composer
   label_no: "10"                # v2 Label_No (ibm.scad:373)
   label_text_override: ""       # v2 Label_Text_Override (ibm.scad:375)
-  label_no_font_override: "/home/lchau/github/Type-Elements/v5/browser/fonts/OCRA-TE.ttf"    # v2 Label_No_Font_Override (ibm.scad:377)
-  label_font_override: "/home/lchau/github/Type-Elements/v5/browser/fonts/OCRA-TE.ttf"       # v2 Label_Font_Override (ibm.scad:379)
+  label_no_font_override: "/home/chaule/projects/typewriters/Type-Elements/v5/browser/fonts/OCRA-TE.ttf"    # v2 Label_No_Font_Override (ibm.scad:377)
+  label_font_override: "/home/chaule/projects/typewriters/Type-Elements/v5/browser/fonts/OCRA-TE.ttf"       # v2 Label_Font_Override (ibm.scad:379)
   no_label_size: 2.0            # v2 No_Label_Size (ibm.scad:381)
   no_label_offset: 0.0          # v2 No_Label_Offset (ibm.scad:383)
   font_label_size: 2.0          # v2 Font_Label_Size (ibm.scad:385)

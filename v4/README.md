@@ -83,9 +83,13 @@ either platform.
 
 One first-run note: the shipped configs' `font.path` values are absolute
 paths into the font library on the machine they were tuned on, so a fresh
-checkout elsewhere (Windows especially) needs them re-pointed before a
-build will find its font. The Font & Alignment tab's **Installed** button
-does that in one click - see [`TUNER.md`](TUNER.md).
+checkout elsewhere (Windows especially) may not have them. A missing path
+is looked up again before the build gives up: one into another checkout's
+`v4/` or `v5/` (e.g. `v5/browser/fonts/`) is found in this checkout, and one
+into a font library (`.../fonts/<rest>`) is tried under `/srv/library/Fonts`,
+`~/fonts` and any folder in `TYPE_ELEMENTS_FONT_DIRS` (`lib/glyph_poc.py`,
+`resolve_font_path`). Otherwise the Font & Alignment tab's **Installed**
+button re-points a font in one click - see [`TUNER.md`](TUNER.md).
 
 ## Usage
 

@@ -9,6 +9,6 @@ values:
   char_overrides:
     ^:
       dy_mm: -1.5
-  font.path: /home/lchau/fonts/Custom & Modified/FreeMono - Thin Weight (Leonard Chau).ttf
+  font.path: /srv/library/Fonts/Custom & Modified/FreeMono - Thin Weight (Leonard Chau).ttf
   font.size_mm: 3.0
 saved_from: hammond

@@ -25,14 +25,14 @@ font:
   # (a substitute TrueType font) until glyph_poc.py gained CFF/cubic-curve
   # outline support - this file's outlines are CFF-flavored (confirmed via
   # FreeType tag inspection), which used to silently mis-render.
-  path: "/home/lchau/github/Type-Elements/v5/browser/fonts/FreeMono-ExtraLight.ttf"
+  path: "/home/chaule/projects/typewriters/Type-Elements/v5/browser/fonts/FreeMono-ExtraLight.ttf"
   size_mm: 3.0
 
 logo:
   # v2's real value is "FreeMono:style=Bold" (a system font name, not a
   # file path) - this is that font's real file, also CFF-flavored - see
   # font.path's note above.
-  font_path: "/home/lchau/github/Type-Elements/v5/browser/fonts/OCRA-TE.ttf"
+  font_path: "/home/chaule/projects/typewriters/Type-Elements/v5/browser/fonts/OCRA-TE.ttf"
   text: "Leonard Chau 2026"
   text_size_mm: 3.0
   text_spacing: 10.0

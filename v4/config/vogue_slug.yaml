@@ -17,7 +17,7 @@ font:
   # the notes below are about the original face.
   # The real "True_Vogue" font Leo built for this replica (confirmed via
   # its own embedded family name, not a filename guess).
-  path: "/home/lchau/github/Type-Elements/v5/browser/fonts/FreeMono-ExtraLight.ttf"
+  path: "/home/chaule/projects/typewriters/Type-Elements/v5/browser/fonts/FreeMono-ExtraLight.ttf"
   size_mm: 3.0           # was 3.15: v1 Type_Size ("True_Vogue" preset)
   name: "True_Vogue"
 
@@ -81,7 +81,7 @@ label:
   # here - substituted with Courier Prime, the same metric-compatible
   # typewriter-style substitute config/postal.yaml's FreeMono swap
   # already establishes as this fleet's convention for a missing font.
-  font_path: "/home/lchau/github/Type-Elements/v5/browser/fonts/OCRA-TE.ttf"
+  font_path: "/home/chaule/projects/typewriters/Type-Elements/v5/browser/fonts/OCRA-TE.ttf"
   label_depth_mm: 0.1                          # v1 Copyright_Depth
 
 element:

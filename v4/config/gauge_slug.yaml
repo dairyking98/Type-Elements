@@ -27,7 +27,7 @@ font:
   # only because wing_slug._receive_config picks up every capital-
   # leading global unconditionally, and configure()/Type Test both
   # still read font.path/size_mm.
-  path: "/home/lchau/github/Type-Elements/v5/browser/fonts/FreeMono-ExtraLight.ttf"
+  path: "/home/chaule/projects/typewriters/Type-Elements/v5/browser/fonts/FreeMono-ExtraLight.ttf"
   size_mm: 3.0
   name: "CMU Typewriter Text"
 
@@ -65,7 +65,7 @@ logo:
 
 label:
   text: "© Leonard Chau 2023"          # v1 Copyright_Text (GaugeTypeSlugSlug.scad:63)
-  font_path: "/home/lchau/github/Type-Elements/v5/browser/fonts/OCRA-TE.ttf"  # v1 Copyright_Font "Courier Prime"
+  font_path: "/home/chaule/projects/typewriters/Type-Elements/v5/browser/fonts/OCRA-TE.ttf"  # v1 Copyright_Font "Courier Prime"
   label_depth_mm: 0.1                          # v1 Copyright_Depth (:61)
 
 element:

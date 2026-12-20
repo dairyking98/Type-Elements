@@ -138,6 +138,49 @@ def _stand_in_for(font_path):
     return None
 
 
+_REPO_ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
+# Where a font LIBRARY may live on a given machine: the box's /srv/library/
+# Fonts, the laptop's ~/fonts, plus TYPE_ELEMENTS_FONT_DIRS (os.pathsep-separated).
+_FONT_LIBRARY_DIRS = ["/srv/library/Fonts", os.path.expanduser("~/fonts")]
+
+
+def resolve_font_path(font_path):
+    """Config font paths are absolute and were written on whichever machine
+    saved them (/home/lchau/... on the laptop). Like svg_import.resolve_svg_path:
+    - a relative path is taken from the repo root (v5/browser/fonts/X.ttf);
+    - an absolute path that exists is used as is;
+    - a missing path into some checkout's v5/browser/fonts/ (or v4/...) is
+      remapped to this checkout;
+    - a missing path into a font library (.../fonts/<rest> or .../Fonts/<rest>)
+      is tried under each library dir with the same <rest>.
+    Returns the original path when nothing matches (load_font_face then
+    tries its stand-ins and names the path in its error)."""
+    if not font_path:
+        return font_path
+    p = os.path.expanduser(font_path)
+    if not os.path.isabs(p):
+        local = os.path.join(_REPO_ROOT, p)
+        return local if os.path.isfile(local) else p
+    if os.path.isfile(p):
+        return p
+    parts = p.replace("\\", "/").split("/")
+    for i in range(len(parts) - 1, 0, -1):
+        if parts[i] in ("v4", "v5"):
+            local = os.path.join(_REPO_ROOT, *parts[i:])
+            if os.path.isfile(local):
+                return local
+    dirs = [d for d in os.environ.get("TYPE_ELEMENTS_FONT_DIRS", "").split(os.pathsep) if d] + _FONT_LIBRARY_DIRS
+    for i, seg in enumerate(parts[:-1]):
+        if seg.lower() == "fonts":
+            rest = parts[i + 1:]
+            for d in dirs:
+                local = os.path.join(d, *rest)
+                if os.path.isfile(local):
+                    return local
+            break
+    return p
+
+
 def load_font_face(font_path):
     """freetype.Face(font_path) wrapper - a missing/unreadable font file
     otherwise surfaces as FreeType's own opaque 'FT_Exception: cannot
@@ -147,6 +190,7 @@ def load_font_face(font_path):
     new machine hits if the font library wasn't copied over too - name
     the path so that's obvious immediately instead of needing a
     traceback dive."""
+    font_path = resolve_font_path(font_path)
     if not os.path.isfile(font_path):
         stand_in = _stand_in_for(font_path)
         if stand_in:

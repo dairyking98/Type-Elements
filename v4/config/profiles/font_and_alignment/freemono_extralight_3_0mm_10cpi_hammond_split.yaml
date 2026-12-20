@@ -10,10 +10,10 @@ values:
   build.draft_angle_deg: 75.0
   char_overrides:
     ⅌:
-      font_path: /home/lchau/fonts/Library/Typewriter & Monospace/Noto Sans Mono.ttf
+      font_path: /srv/library/Fonts/Library/Typewriter & Monospace/Noto Sans Mono.ttf
       size_mm: 2.7
       snap: baseline
     ^:
       snap: descender
-  font.path: /home/lchau/github/Type-Elements/v5/browser/fonts/FreeMono-ExtraLight.ttf
+  font.path: /home/chaule/projects/typewriters/Type-Elements/v5/browser/fonts/FreeMono-ExtraLight.ttf
   font.size_mm: 3.0

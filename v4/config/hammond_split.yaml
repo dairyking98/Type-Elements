@@ -44,13 +44,13 @@ font:
   # the notes below are about the original face.
   # v2's real value is the font family name "Average Mono" - actually
   # installed on disk here (unlike hammond.yaml's Iosevka substitution).
-  path: "/home/lchau/github/Type-Elements/v5/browser/fonts/FreeMono-ExtraLight.ttf"
+  path: "/home/chaule/projects/typewriters/Type-Elements/v5/browser/fonts/FreeMono-ExtraLight.ttf"
   size_mm: 3.0                    # was 2.95: Type_Size
 
 label:
   # Logo (v2:169-180) - engraved surface label, read directly (never
   # struck) - same convention as every other machine's Logo/Label text.
-  font_path: "/home/lchau/github/Type-Elements/v5/browser/fonts/OCRA-TE.ttf"
+  font_path: "/home/chaule/projects/typewriters/Type-Elements/v5/browser/fonts/OCRA-TE.ttf"
   label1: "Leonard Chau"           # Logo_Text_1
   label2: "2025"                   # Logo_Text_2
   label_size_mm: 1.9               # Logo_Size
@@ -371,7 +371,7 @@ legend:
   # scad legend design/font, "Franklin Gothic", and the same key-name
   # collision reasoning - this config's own label.font_path already owns
   # the bare font_path key text).
-  legend_font_path: "/home/lchau/fonts/Library/Sans Text/Franklin Gothic.ttf"
+  legend_font_path: "/srv/library/Fonts/Library/Sans Text/Franklin Gothic.ttf"
 
 # Font adjustment: every struck character grown (+) / thinned (-) by
 # weight_offset_mm per side before it is extruded (glyph_poc.adjust_weight,
