@@ -253,6 +253,16 @@ def main():
         build_log.mesh_report(full, "GaugeTestSet")
         build_log.atomic_export(full, out_path)
         print(f"wrote {out_path}", flush=True)
+        # a second copy whose name carries the centre bore (Shaft_Diameter =
+        # bare shaft + core_id_offset, the current fit), so a printed gauge
+        # can be told apart later; the plain stl_name stays for tune.py/v5's
+        # viewer, which open that path after every build
+        shaft = getattr(bd, "Shaft_Diameter", None)
+        if args.out is None and shaft is not None:
+            import shutil
+            named = f"{os.path.splitext(out_path)[0]}_gauge_center-{shaft:.3f}mm.stl"
+            shutil.copyfile(out_path, named)
+            print(f"wrote {named}", flush=True)
         _report_glyph_problems()
         _report_overhangs(bd, args, full, "GaugeTestSet", has_supports=None)
         return
