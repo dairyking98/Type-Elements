@@ -8158,7 +8158,7 @@ The Selectric type test now applies `custom_h/v` nudges like the ball does.
 - tune.py (TUI) has no editor for the map. Edit the YAML, or use the web app.
   Its type test and coverage check read the map.
 
-## 2026-12-21: roofs that print without inside supports, new logo everywhere
+## 96. Roofs that print without inside supports, new logo everywhere (2026-12-21)
 
 **Vaulted inside roof** (`element.roof_vault_deg`, `roof_fillet_mm`; off by default). The hollow's ceiling is a
 dome round every opening at 36 deg with arched webs between, so PreForm needs few or no supports inside.
