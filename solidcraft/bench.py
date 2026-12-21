@@ -77,7 +77,7 @@ class Bench:
         out = os.path.join(HERE, f"{machine}.json"); json.dump({"commands": self.cmds}, open(out, "w"), indent=1)
         print(f"{machine}: {len(self.cmds)} steps -> {out}")
 
-def core(b, cm, top, taper_top, bottom, chamfer_top=True, top_step="core_sec_offset/4"):
+def core(b, cm, top, taper_top, bottom, chamfer_top=True):
     """v4's shared shaft core (cylinder_machine Core, SecondaryCore, CoreChamfer, CoreEllipses, CoreGrooves).
     Needs parameter shaft_d; top/taper_top/bottom are expressions."""
     b.params(core_contact=cm.Core_Contact_Length, core_chamfer=cm.Core_Chamfer, groove_d=cm.Core_Groove_D,
@@ -92,7 +92,7 @@ def core(b, cm, top, taper_top, bottom, chamfer_top=True, top_step="core_sec_off
     b.revolve("Core chamfer bottom", [("0", f"{bottom} - {E} mm"), ("shaft_d/2 + core_chamfer", f"{bottom} - {E} mm"),
                                       (rs, f"{bottom} + core_chamfer"), ("0", f"{bottom} + core_chamfer")])
     if chamfer_top:
-        rt = f"shaft_d/2 + {top_step}"
+        rt = "shaft_d/2 + core_sec_offset/4"
         b.revolve("Core chamfer top", [("0", f"{top} + {E} mm"), (rt + " + core_chamfer", f"{top} + {E} mm"),
                                        (rt, f"{top} - core_chamfer"), ("0", f"{top} - core_chamfer")])
     # webs: slots through the core wall, radially out to 5 mm

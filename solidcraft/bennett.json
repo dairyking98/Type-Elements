@@ -154,6 +154,13 @@
   {
    "command": "parameters.add",
    "params": {
+    "name": "top_relief",
+    "expression": "1 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
     "name": "core_contact",
     "expression": "4 mm"
    }
@@ -232,16 +239,20 @@
       "-(element_h - top_sink)"
      ],
      [
-      "shaft_d/2",
-      "-(element_h - top_sink - core_sec_offset)"
+      "shaft_d/2 + core_sec_offset",
+      "-(element_h - top_sink - top_relief)"
      ],
      [
       "shaft_d/2",
-      "-(element_h - top_sink - core_contact)"
+      "-(element_h - top_sink - top_relief - core_sec_offset)"
+     ],
+     [
+      "shaft_d/2",
+      "-(element_h - top_sink - top_relief - core_contact)"
      ],
      [
       "shaft_d/2 + core_sec_offset",
-      "-(element_h - top_sink - core_contact - core_sec_offset)"
+      "-(element_h - top_sink - top_relief - core_contact - core_sec_offset)"
      ],
      [
       "shaft_d/2 + core_sec_offset",
@@ -326,11 +337,11 @@
       "-(element_h - top_sink + 0.01 mm)"
      ],
      [
-      "shaft_d/2 + 0 mm + core_chamfer",
+      "shaft_d/2 + core_sec_offset/4 + core_chamfer",
       "-(element_h - top_sink + 0.01 mm)"
      ],
      [
-      "shaft_d/2 + 0 mm",
+      "shaft_d/2 + core_sec_offset/4",
       "-(element_h - top_sink - core_chamfer)"
      ],
      [
@@ -357,7 +368,7 @@
    "command": "parameters.add",
    "params": {
     "name": "web_z",
-    "expression": "bottom_sink + (element_h - top_sink - (bottom_sink))/2 - web_l/2"
+    "expression": "bottom_sink + (element_h - top_sink - top_relief - (bottom_sink))/2 - web_l/2"
    }
   },
   {
@@ -1341,8 +1352,8 @@
     "section": "circular",
     "section_size": "groove_d",
     "section_position": "center",
-    "height": "(element_h - top_sink - core_chamfer - groove_lip) - (bottom_sink + core_chamfer + groove_lip)",
-    "revolutions": "(element_h - top_sink - (bottom_sink) + 0.02 mm)/(3.14159265358979*shaft_d)*(((element_h - top_sink - core_chamfer - groove_lip) - (bottom_sink + core_chamfer + groove_lip))/(element_h - top_sink + 0.02 mm))",
+    "height": "(element_h - top_sink - top_relief) - (bottom_sink + core_chamfer + groove_lip)",
+    "revolutions": "(element_h - top_sink - (bottom_sink) + 0.02 mm)/(3.14159265358979*shaft_d)*(((element_h - top_sink - top_relief) - (bottom_sink + core_chamfer + groove_lip))/(element_h - top_sink + 0.02 mm))",
     "base": [
      "0",
      "0",
@@ -1373,8 +1384,8 @@
     "section": "circular",
     "section_size": "groove_d",
     "section_position": "center",
-    "height": "(element_h - top_sink - core_chamfer - groove_lip) - (bottom_sink + core_chamfer + groove_lip)",
-    "revolutions": "(element_h - top_sink - (bottom_sink) + 0.02 mm)/(3.14159265358979*shaft_d)*(((element_h - top_sink - core_chamfer - groove_lip) - (bottom_sink + core_chamfer + groove_lip))/(element_h - top_sink + 0.02 mm))",
+    "height": "(element_h - top_sink - top_relief) - (bottom_sink + core_chamfer + groove_lip)",
+    "revolutions": "(element_h - top_sink - (bottom_sink) + 0.02 mm)/(3.14159265358979*shaft_d)*(((element_h - top_sink - top_relief) - (bottom_sink + core_chamfer + groove_lip))/(element_h - top_sink + 0.02 mm))",
     "base": [
      "0",
      "0",

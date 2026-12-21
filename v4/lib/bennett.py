@@ -87,6 +87,9 @@ import build_log
 _configured = False
 
 
+TOP_RELIEF = 1.0       # mm, bore widened below the top chamfer
+
+
 def configure(config_path):
     """Loads config_path (YAML) and sets this module's globals - see
     blickensderfer.configure()'s docstring for the general scheme."""
@@ -181,7 +184,7 @@ def configure(config_path):
     # opposite of what's needed: the narrow end must stay put at the
     # normal unmodified position while the wide end extends upward).
     # Both cones are lines in (height above Core_Top_Z, radius) space:
-    #   chamfer: r = (Shaft_Diameter/2 + Core_Chamfer) + h
+    #   chamfer: r = (Shaft_Diameter/2 + Core_Secondary_ID_Offset/4 + Core_Chamfer) + h
     #     (h = how far the wide end is pushed above Core_Top_Z; the cone's
     #     slope is ~1 - CoreChamferShape's d1 radius grows by exactly
     #     Core_Chamfer over a height of Core_Chamfer+z)
@@ -193,7 +196,7 @@ def configure(config_path):
     generate_support = cfg["build"]["resin_support"]
     if generate_support:
         g["Core_Top_Z"] = g["Element_Height"] - g["Top_Countersink_Depth"] - 1
-        _chamfer_flat_r = g["Shaft_Diameter"] / 2.0
+        _chamfer_flat_r = g["Shaft_Diameter"] / 2.0 + g["Core_Secondary_ID_Offset"] / 4.0
         _roof_slope = g["Countersink_Diameter"] / 2.0
         _crossing_h = (_chamfer_flat_r + g["Core_Chamfer"]) / (_roof_slope - 1.0)
     else:
@@ -202,15 +205,16 @@ def configure(config_path):
     g["Core_Chamfer_Top_Size"] = g["Core_Chamfer"] + _crossing_h
     g["Core_Chamfer_Top_Anchor_Z"] = g["Core_Top_Z"] + _crossing_h
     g["Core_Bottom_Z"] = g["Bottom_Countersink_Depth"]
-    # No clip (unlike Blickensderfer/Postal) - the secondary-core taper's
-    # own top landmark coincides with the absolute top, lib/core_shaft.
-    # scad's documented default for exactly this case (see this module's
-    # docstring). _subtractive_parts() passes chamfer_top=False to
+    # The top opening is the Blickensderfer/Postal one: chamfer, then a
+    # stretch of bore widened to the grooves' depth, then the tight bore. Theirs
+    # is as long as the clip collar; there is none here, so 1 mm. (It used to
+    # have none at all, and the chamfer looked undersized next to theirs.)
+    # _subtractive_parts() passes chamfer_top=False to
     # cylinder_machine.CoreChamfer() (bottom only) and adds the top piece
     # separately via TopCoreChamfer() below instead (DEVIATES from v1/v2's
     # Core_Chamfer_Top=False - see this module's docstring and
     # TopCoreChamfer() for why).
-    g["Core_Taper_Top_Z"] = g["Core_Top_Z"]
+    g["Core_Taper_Top_Z"] = g["Core_Top_Z"] - TOP_RELIEF
 
     q = cfg["quality"]
     g["Cyl_Fn"] = q["cyl_fn"]
@@ -638,26 +642,27 @@ def TopCoreChamfer():
     Core_Chamfer_Top_Size/Core_Chamfer_Top_Anchor_Z derivation for why this
     is built directly instead of through cylinder_machine.CoreChamfer()'s
     chamfer_top branch. The shape's narrow end (matching the plain
-    Shaft_Diameter, CoreChamferShape's fixed d2)
+    Shaft_Diameter+Core_Secondary_ID_Offset/2, CoreChamferShape's fixed d2)
     stays at the normal unmodified chamfer position; the wide end (sized by
     Core_Chamfer_Top_Size) is placed at Core_Chamfer_Top_Anchor_Z, meeting
     RoofTaper()'s cone exactly where the two would naturally cross (or,
     with no resin support, collapsing to the same plain chamfer
     cylinder_machine.CoreChamfer(chamfer_top=True) would have built)."""
-    shape = cylinder_machine.CoreChamferShape(0, size=Core_Chamfer_Top_Size)     # down to the bore itself, no step
+    shape = cylinder_machine.CoreChamferShape(Core_Secondary_ID_Offset / 2, size=Core_Chamfer_Top_Size)     # ends inside the widened bore
     return sp.scad_transform(shape,
                               ("translate", [0, 0, Core_Chamfer_Top_Anchor_Z]),
                               ("rotate", [180, 0, 0]))
 
 
-GROOVE_LIP = 0.3       # mm of plain bore between each chamfer and the grooves
+GROOVE_LIP = 0.3       # mm of plain bore between the bottom chamfer and the grooves
 
 
 def _bore_grooves():
-    """The friction grooves, kept inside the bore: running out through the end
-    faces, as the other machines' do, they notch both chamfers all round."""
+    """The friction grooves, kept inside the bore: at the bottom they would run
+    out through the chamfer and notch it all round; at the top they end in the
+    widened stretch."""
     low = Core_Bottom_Z + Core_Chamfer + GROOVE_LIP
-    high = Core_Top_Z - Core_Chamfer - GROOVE_LIP
+    high = Core_Taper_Top_Z
     inside = sp.cylinder_z(Shaft_Diameter + 4 * Core_Groove_D, high - low, sections=64, base_z=low)
     return cylinder_machine.CoreGrooves(0).intersection(inside, engine="manifold")
 
