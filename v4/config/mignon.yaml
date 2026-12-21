@@ -36,11 +36,11 @@ logo:
   # itself, "Iosevka Etoile", as placeholder label text) isn't a
   # meaningful real value to port literally - using a real label instead,
   # matching Blickensderfer/Postal's own logo.text convention.
-  font_path: "/home/chaule/projects/typewriters/Type-Elements/v5/browser/fonts/OCRA-TE.ttf"
-  text: "Leonard Chau 2026"
+  font_path: "/home/chaule/projects/typewriters/Type-Elements/v5/browser/fonts/Routed Gothic.ttf"
+  text: "© Leonard Chau 2026"
   # Cylinder_Label_Size_Override=0 -> 0.51*Type_Size = 0.51*2.45
-  text_size_mm: 1.2495
-  text_spacing: 15.0            # Cylinder_Label_Spacing (degrees between characters)
+  text_size_mm: 1.128
+  text_spacing: 13.42            # Cylinder_Label_Spacing (degrees between characters)
   position_offset_deg: 0.0      # Cylinder_Label_Offset
   # Cylinder_Label_Height_Offset - local radial nudge off the chamfer
   # surface ElementLabel() places the label on (see lib/mignon.py) - NOT
@@ -86,9 +86,9 @@ logo:
 # the wrong one - every YAML key patch_yaml_value can touch must be
 # globally unique in the file (see GAUGE_FIELDS' matching comment in tune.py).
 label:
-  label_font_path: "/home/chaule/projects/typewriters/Type-Elements/v5/browser/fonts/OCRA-TE.ttf"
+  label_font_path: "/home/chaule/projects/typewriters/Type-Elements/v5/browser/fonts/Routed Gothic.ttf"
   label_text: ""
-  label_text_size_mm: 1.2495
+  label_text_size_mm: 1.128
   label_text_spacing: 15.0
   # see logo.height_offset_mm/text_depth_mm's matching comments above -
   # same curved-chamfer-vs-flat-panel reasoning applies here.

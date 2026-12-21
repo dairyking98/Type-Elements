@@ -60,6 +60,8 @@ element:
   element_indicator_hole_diameter: 2    # Element_Indicator_Hole_Diameter
   element_shell_thickness: 1.5          # Element_Shell_Thickness
   element_inside_radius: 1              # Element_Inside_Radius - HollowingElement()'s hull-circle rounding radius
+  roof_vault_deg: 0.0                   # sloped inside roof: a tent, highest midway between hub and wall; 36 = no supports inside, 0 = off
+  roof_fillet_mm: 0.8                   # vaulted roof: blend into the hub and the outer wall
   element_clip_height: 3                # Element_Clip_Height
   element_clip_diameter: 7              # Element_Clip_Diameter
   element_wire_diameter: 0.554          # Element_Wire_Diameter

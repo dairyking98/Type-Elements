@@ -40,11 +40,11 @@ label:
   logo_draft_deg: 45.0        # V-cut wall angle per wall from vertical; bigger = wider, shallower
   # v2's real value is "Courier New:style=bold", not a file path/not
   # installed here - nearest real bold monospace-ish file on disk.
-  font_path: "/home/chaule/projects/typewriters/Type-Elements/v5/browser/fonts/OCRA-TE.ttf"
-  label1a: "Leonard"     # Shuttle_Label1a
-  label1b: "Chau"        # Shuttle_Label1b
-  label2: "2025"         # Shuttle_Label2
-  label_size_mm: 1.7     # Shuttle_Label_Size - prefixed (unlike font.size_mm)
+  font_path: "/home/chaule/projects/typewriters/Type-Elements/v5/browser/fonts/Routed Gothic.ttf"
+  label1a: "© Leonard Chau"     # Shuttle_Label1a
+  label1b: ""        # Shuttle_Label1b
+  label2: "2026"         # Shuttle_Label2
+  label_size_mm: 1.2     # Shuttle_Label_Size - prefixed (unlike font.size_mm)
   # because tune.py's patch_yaml_value() does a flat, section-unscoped
   # regex search for the key name across the whole YAML text - two
   # differently-scoped fields both literally named "size_mm" would
@@ -66,9 +66,9 @@ label:
   # -(Shaft_Diameter/2+1.75+.5) for label2) but - unlike v2 - no longer
   # move automatically if shaft_diameter changes, since they're now each
   # a real independent config value rather than a shaft-relative formula.
-  label1a_radial_mm: 5.70   # Shuttle_Label1a_Radial - v2 line 419+422
-  label1b_radial_mm: 3.45   # Shuttle_Label1b_Radial - v2 line 419
-  label2_radial_mm: -3.95   # Shuttle_Label2_Radial - v2 line 427
+  label1a_radial_mm: 4.85   # from the shaft's middle to the middle of this line's capitals
+  label1b_radial_mm: 3.0   # from the shaft's middle to the middle of this line's capitals
+  label2_radial_mm: -4.85   # from the shaft's middle to the middle of this line's capitals
 
 element:
   platen_diameter: 30
@@ -91,6 +91,8 @@ element:
   top_countersink_depth: 0.7
   bottom_countersink_depth: 0.5
   shell_size: 1.0                      # Minimum Cylinder Thickness
+  roof_vault_deg: 0.0                   # vaulted inside roof (the bottom plate when printed upside down): domes round the holes, arched webs between, one smooth surface; 36 like the Blick, 0 = off
+  roof_fillet_mm: 0.5                   # vaulted roof: blend into the hub
   core_groove_qty: 16
   core_groove_d: 0.6
   core_chamfer: 0.5
@@ -191,6 +193,7 @@ build:
   clip_to_cell: false
   render_core_groove: true
   resin_support: false          # Generate_Support
+  print_upside_down: true       # the STL lies as it is printed, top face down (built-in supports always do); the vaulted roof is then the bottom plate
   target: "element"
   minkowski_enabled: true
   draft_angle_deg: 75.0        # Mink_Draft_Angle - v2 comment: never a calibrated

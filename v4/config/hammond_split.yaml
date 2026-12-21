@@ -52,10 +52,10 @@ label:
   logo_draft_deg: 45.0        # V-cut wall angle per wall from vertical; bigger = wider, shallower
   # Logo (v2:169-180) - engraved surface label, read directly (never
   # struck) - same convention as every other machine's Logo/Label text.
-  font_path: "/home/chaule/projects/typewriters/Type-Elements/v5/browser/fonts/OCRA-TE.ttf"
-  label1: "Leonard Chau"           # Logo_Text_1
-  label2: "2025"                   # Logo_Text_2
-  label_size_mm: 1.9               # Logo_Size
+  font_path: "/home/chaule/projects/typewriters/Type-Elements/v5/browser/fonts/Routed Gothic.ttf"
+  label1: "© Leonard Chau"           # Logo_Text_1
+  label2: "2026"                   # Logo_Text_2
+  label_size_mm: 1.716               # Logo_Size
   depth_mm: 0.3                    # Logo_Depth
   # Radial distance (mm, from the hub axis) both label lines are
   # halign=center-anchored on, along the first inner spoke's own

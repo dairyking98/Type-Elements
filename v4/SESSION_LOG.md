@@ -8157,3 +8157,22 @@ The Selectric type test now applies `custom_h/v` nudges like the ball does.
   character card.
 - tune.py (TUI) has no editor for the map. Edit the YAML, or use the web app.
   Its type test and coverage check read the map.
+
+## 2026-12-21: roofs that print without inside supports, new logo everywhere
+
+**Vaulted inside roof** (`element.roof_vault_deg`, `roof_fillet_mm`; off by default). The hollow's ceiling is a
+dome round every opening at 36 deg with arched webs between, so PreForm needs few or no supports inside.
+
+- Blick/Postal: `cylinder_machine.vaulted_space`. Helios (no speed holes): a sloped tent. Checked in PreForm: Blick clean.
+- Bennett: `lib/roof_surface.py`, one smooth formula surface with rounded ribs; two webs fork round the pin holes. A few
+  supports left in PreForm, accepted.
+- What PreForm objected to, in order: a ceiling eased level at a hole's rim; web undersides that run level mid-span; tips
+  hanging in mid-air; anything under about 34 deg. `layer_check.py` finds the middle two, face angles the others.
+- Hub slots are turned/shifted off the webs' feet when the roof is on.
+
+**Bennett is printed upside down**: `build.print_upside_down` (default on there, checkbox in the web app) turns the
+no-supports STL over; the vaulted roof is then the bottom plate. Its shaft chamfer is now deeper than the bore grooves,
+which used to notch it. Text lines are centred on their capitals; name on one line.
+
+**Logo**: Routed Gothic, "© Leonard Chau 2026", V-cut, on every machine. Mignon's ring is spaced by letter width like the
+Blick's; the slugs' name line is centred on its height (its tops were cut off). Selectrics: font only.

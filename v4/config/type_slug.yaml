@@ -78,8 +78,8 @@ logo:
 label:
   logo_engraving: tapered     # tapered (V-cut: exact at the surface, walls close in) or straight
   logo_draft_deg: 45.0        # V-cut wall angle per wall from vertical; bigger = wider, shallower
-  text: "© Leonard Chau 2023"          # v1 Copyright_Text (TypeSlug.scad:44)
-  font_path: "/home/chaule/projects/typewriters/Type-Elements/v5/browser/fonts/OCRA-TE.ttf"  # v1 Copyright_Font "Courier Prime"
+  text: "© Leonard Chau 2026"          # v1 Copyright_Text (TypeSlug.scad:44)
+  font_path: "/home/chaule/projects/typewriters/Type-Elements/v5/browser/fonts/Routed Gothic.ttf"  # v1 Copyright_Font "Courier Prime"
   label_depth_mm: 0.1                          # v1 Copyright_Depth
 
 element:

@@ -364,7 +364,10 @@ def CopyrightText():
         cursor += adv
     if not parts:
         return None
-    text_mesh = sp.translate(sp.union_all(parts), [-cursor / 2.0, 0, 0])
+    text_mesh = sp.union_all(parts)
+    # v1's valign=center: centred on the letters' height, so their tops stay on the face
+    middle = (text_mesh.bounds[0][1] + text_mesh.bounds[1][1]) / 2.0
+    text_mesh = sp.translate(text_mesh, [-cursor / 2.0, -middle, 0])
     return sp.scad_transform(
         text_mesh,
         ("translate", [Body_Width / 2.0 - Copyright_Depth, Body_Length / 2.0, -Face_Thickness + 0.1]),

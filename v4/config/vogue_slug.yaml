@@ -78,12 +78,12 @@ logo:
 label:
   logo_engraving: tapered     # tapered (V-cut: exact at the surface, walls close in) or straight
   logo_draft_deg: 45.0        # V-cut wall angle per wall from vertical; bigger = wider, shallower
-  text: "☺ Leonard Chau 2023"          # v1 Copyright_Text (VogueSlug.scad:66)
+  text: "© Leonard Chau 2026"          # v1 Copyright_Text (VogueSlug.scad:66)
   # v1 Copyright_Font "Courier New" (VogueSlug.scad:68) isn't installed
   # here - substituted with Courier Prime, the same metric-compatible
   # typewriter-style substitute config/postal.yaml's FreeMono swap
   # already establishes as this fleet's convention for a missing font.
-  font_path: "/home/chaule/projects/typewriters/Type-Elements/v5/browser/fonts/OCRA-TE.ttf"
+  font_path: "/home/chaule/projects/typewriters/Type-Elements/v5/browser/fonts/Routed Gothic.ttf"
   label_depth_mm: 0.1                          # v1 Copyright_Depth
 
 element:

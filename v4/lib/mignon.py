@@ -365,7 +365,7 @@ def _render_engraved_text(text, text_size, text_spacing, position_offset, height
     mechanism/DEFAULT_DRAFT_ANGLE_DEG struck characters use, not v2's
     separate small-sphere rounding."""
     engraved = Text_Engraved                 # logo.logo_relief: cut into the chamfer, or raised on it
-    n_chars = len(text)
+    centers, advances, monospaced = cylinder_machine.ring_cells(text, text_size, font_path, flatness_tolerance_mm)
     parts = []
     for n, ch in enumerate(text):
         if ch == " ":
@@ -382,9 +382,9 @@ def _render_engraved_text(text, text_size, text_spacing, position_offset, height
                     mesh = glyph_poc.v_cut_flat(mesh, text_depth, Logo_Draft)
         except glyph_poc.EmptyGlyph:
             continue                     # not in the font - warned after the build
-        center_x = (mesh.bounds[0][0] + mesh.bounds[1][0]) / 2.0
+        center_x = (mesh.bounds[0][0] + mesh.bounds[1][0]) / 2.0 if monospaced else advances[n] / 2.0
         mesh.apply_translation([-center_x, 0, 0])
-        angle_n = text_spacing * n + position_offset - (n_chars - 1) * text_spacing / 2
+        angle_n = text_spacing * centers[n] + position_offset
         placed = sp.scad_transform(
             mesh,
             ("rotate", [0, 0, angle_n]),

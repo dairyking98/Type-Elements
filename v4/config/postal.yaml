@@ -32,10 +32,10 @@ logo:
   # v2's real value is "FreeMono:style=Bold" (a system font name, not a
   # file path) - this is that font's real file, also CFF-flavored - see
   # font.path's note above.
-  font_path: "/home/chaule/projects/typewriters/Type-Elements/v5/browser/fonts/OCRA-TE.ttf"
-  text: "Leonard Chau 2026"
-  text_size_mm: 3.0
-  text_spacing: 10.0
+  font_path: "/home/chaule/projects/typewriters/Type-Elements/v5/browser/fonts/Routed Gothic.ttf"
+  text: "© Leonard Chau 2026"
+  text_size_mm: 2.709
+  text_spacing: 8.947
   position_offset_deg: 180.0
   text_offset_deg: 180.0
   # placement radius = outer radius (element_diameter/2) - this. Real v2

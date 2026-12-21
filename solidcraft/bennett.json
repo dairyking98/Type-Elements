@@ -162,7 +162,7 @@
    "command": "parameters.add",
    "params": {
     "name": "core_chamfer",
-    "expression": "0.5 mm"
+    "expression": "0.8 mm"
    }
   },
   {

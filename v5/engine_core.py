@@ -149,6 +149,11 @@ def extra_sections(machine, cfg):
     secs = {}
     build = [_f("resin_support", ["build", "resin_support"], "bool", "Resin supports",
                 "Add the support rods/raft to Element builds." + tune.RESIN_SUPPORT_UNAVAILABLE_NOTE.get(machine, ""))]
+    if "print_upside_down" in (cfg.get("build") or {}):
+        build += [_f("print_upside_down", ["build", "print_upside_down"], "bool", "Print upside down",
+                     "Without resin supports: turn the STL over so its top face sits on the build plate, ready for the slicer's "
+                     "own supports. (With resin supports it is always turned over.) The vaulted roof goes on whichever plate "
+                     "is the ceiling that way up.")]
     if machine == "hammond":
         build += [_f("orientation", ["resin", "orientation"], "select", "Print orientation",
                      "How the shuttle sits on the build plate: vertical stands it on one end; horizontal prints it flat, held up by the method below.",

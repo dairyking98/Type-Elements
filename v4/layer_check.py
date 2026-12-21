@@ -37,6 +37,25 @@ def check(man, layer=0.1, angle=30.0, inside=None, above=-1e9, min_area=0.02):
     return spots
 
 
+def starts(man, layer=0.05, inside=None, above=-1e9, min_area=0.002):
+    """[(z, area_mm2, radius, bearing_deg)] where material begins with nothing at all under it (an island), however small:
+    a slicer has to hold every one of them."""
+    box, found = man.bounding_box(), []
+    region = mf.CrossSection.circle(inside[1], 128) - mf.CrossSection.circle(inside[0], 96) if inside else None
+    z0 = max(box[2], above) + layer / 2
+    below = man.slice(z0)
+    for z in np.arange(z0 + layer, box[5], layer):
+        now = man.slice(z)
+        for c in now.decompose():
+            if c.area() > min_area and (c ^ below).area() < 1e-6:
+                x0, y0, x1, y1 = c.bounds()
+                x, y = (x0 + x1) / 2, (y0 + y1) / 2
+                if region is None or (c ^ region).area() > 0:
+                    found.append((float(z), c.area(), float(np.hypot(x, y)), float(np.degrees(np.arctan2(y, x)) % 360)))
+        below = now
+    return found
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("stl"); ap.add_argument("--angle", type=float, default=30.0); ap.add_argument("--layer", type=float, default=0.1)
@@ -45,5 +64,7 @@ if __name__ == "__main__":
     m = trimesh.load(a.stl); m.merge_vertices()
     s = check(sp.to_manifold(m), a.layer, a.angle, a.inside, a.above)
     print(f"{len(s)} spots, {sum(q[1] for q in s):.1f} mm2 unsupported at {a.angle:g} deg")
+    for z, area, r, t in starts(sp.to_manifold(m), inside=a.inside, above=a.above):
+        print(f"  STARTS IN MID-AIR at height {z:.2f}, {r:.1f} mm from the axis, {t:.0f} deg ({area:.3f} mm2)")
     for z, area, r, t in sorted(s, key=lambda q: -q[1])[:12]:
         print(f"  {area:6.2f} mm2 at height {z:.1f}, {r:.1f} mm from the axis, {t:.0f} deg")

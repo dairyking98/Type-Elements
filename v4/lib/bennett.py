@@ -139,13 +139,23 @@ def configure(config_path):
     g["Top_Countersink_Depth"] = e["top_countersink_depth"]
     g["Bottom_Countersink_Depth"] = e["bottom_countersink_depth"]
     g["Shell_Size"] = e["shell_size"]
+    g["Roof_Vault"] = float(e.get("roof_vault_deg", 0.0))      # 0 = the plain shallow roof
+    # the plate that is the ceiling while printing: the bottom one when the element is printed top face down
+    g["Roof_Is_Bottom"] = bool(cfg["build"].get("print_upside_down", False) or cfg["build"]["resin_support"])
+    g["Roof_Fillet"] = float(e.get("roof_fillet_mm", 0.5))
     g["Core_Groove_Qty"] = e["core_groove_qty"]
     g["Core_Groove_D"] = e["core_groove_d"]
-    g["Core_Chamfer"] = e["core_chamfer"]
+    # + the grooves' depth: they run out through the end faces, and would notch a chamfer no deeper than they are
+    g["Core_Chamfer"] = e["core_chamfer"] + (e["core_groove_d"] / 2.0 if cfg["build"].get("render_core_groove", True) else 0.0)
     g["Core_Bottom_Offset"] = e["core_bottom_offset"]
     g["Core_Contact_Length"] = e["core_contact_length"]
     g["Core_Web_Width"] = e["core_web_width"]
     g["Core_Web_Qty"] = e["core_web_qty"]
+    if g["Roof_Vault"] > 0:                                    # hub slots lower, clear of the roof webs' feet
+        g["Core_Web_Lower"] = -1.9 if g["Roof_Is_Bottom"] else 2.0
+        _q = e["speed_hole_quantity"]                          # and each in line with a speed hole or a pin hole, never a web
+        g["Core_Web_Bearings"] = [90.0] + [(np.floor((90.0 + 360.0 * n / e["core_web_qty"]) * _q / 360.0) + 0.5) * 360.0 / _q
+                                           for n in range(1, e["core_web_qty"])]
     g["Core_Web_Length"] = e["core_web_length"]
     g["Core_Secondary_ID_Offset"] = e["core_groove_d"] / 2.0 + g["z"]
 
@@ -416,7 +426,64 @@ def HollowBody():
     ]
     xy_pattern = [(0, 2), (0, 5), (1, 6), (3, 4), (4, 3), (4, 2), (3, 1), (2, 0), (1, 1)]
     profile = [(x_array[xi], y_array[yi]) for xi, yi in xy_pattern]
+    if Roof_Vault > 0:
+        if Roof_Is_Bottom:
+            profile = [(x_array[0], 0.0)] + profile[1:5] + [(x_array[4], 0.0)]
+        else:
+            profile = [(x_array[0], y_array[2]), (x_array[0], Element_Height), (x_array[4], Element_Height)] + profile[5:]
+        hollow = sp.revolve_polygon(profile, sections=Surface_Fn).intersection(_roof_vault(), engine="manifold")
+        return hollow if Roof_Is_Bottom else sp.union_all([hollow, *_teardrops()])
     return sp.revolve_polygon(profile, sections=Surface_Fn)
+
+
+def _teardrops():
+    """Pointed tops over the top row of alignment holes, only inside the hollow:
+    where such a hole runs through a roof web its round top would overhang."""
+    from shapely.geometry import Polygon as ShapelyPolygon
+    r, z0 = Alignment_Hole_Diameter / 2, max(Alignment_Hole)
+    q, tip = r / np.sqrt(2), r * np.sqrt(2)
+    inner, outer = Element_Diameter / 2 - Alignment_Hole_Depth + r, Element_Diameter / 2 - Shell_Size     # from the hole's round end
+    parts = []
+    for n in range(len(PLACEMENT_MAP)):
+        prism = trimesh.creation.extrude_polygon(ShapelyPolygon([(-q, 0), (q, 0), (q, q), (0, tip), (-q, q)]), outer - inner)
+        parts.append(sp.scad_transform(prism, ("rotate", [0, 0, (0.5 + n) * LATITUDE_INT]), ("translate", [inner, 0, z0]), ("rotate", [90, 0, 90])))
+    return parts
+
+
+def _roof_vault():
+    """The space under Bennett's vaulted roof, one smooth surface (lib/
+    roof_surface.py): domes round the speed holes and the positioner pin holes,
+    an arched web between each two speed holes. The two webs on the pin holes'
+    line fork round them; the others run straight from hub to wall. Outwards an
+    arch passes between the rows of alignment holes, some of which open right at
+    a web: below the top row, or (printed upside down, when the bottom plate is
+    the roof and this whole space is mirrored) short of the middle one."""
+    sag = -0.2 if Roof_Is_Bottom else 1.1
+    from roof_surface import arch, ceiling, curve, line, space_below
+    ri, ro = Shaft_Diameter / 2 + Shell_Size + Core_Secondary_ID_Offset, Element_Diameter / 2 - Shell_Size
+    half, pin, pin_r = np.pi / Speed_Hole_Quantity, Element_Positioner_Pin_Radius, Element_Positioner_Pin_Diameter / 2
+    peak = Speed_Hole_Radius * np.cos(half)                     # midway between two speed holes
+    depth = np.tan(np.radians(Roof_Vault)) * (Speed_Hole_Radius * np.sin(half) - Speed_Hole_Diameter / 2)
+    openings = [(Speed_Hole_Radius * np.cos(a), Speed_Hole_Radius * np.sin(a), Speed_Hole_Diameter / 2)
+                for a in 2 * half * (np.arange(Speed_Hole_Quantity) + 0.5)] + [(0.0, pin, pin_r), (0.0, -pin, pin_r)]
+    webs = []
+    for a in 2 * half * np.arange(Speed_Hole_Quantity):
+        to = np.array([np.cos(a), np.sin(a)])
+        web = [arch(line(peak * to, (ro + 0.5) * to), depth, Roof_Vault, sag)]
+        if abs(to[0]) > 1e-6:
+            web.append(arch(line(peak * to, (ri - 0.4) * to), depth, Roof_Vault, -0.3))
+        else:
+            wide, land = pin_r + 0.9, np.radians(52)            # widest beside the pin hole; where it meets the hub
+            fork = curve([(0, peak), (0, (peak + pin + 2.7) / 2 + 0.3), (0.42, pin + 2.6), (0.86 * wide, pin + 1.1), (wide, pin - 0.1),
+                          ((ri - 0.4) * np.cos(land), (ri - 0.4) * np.sin(land))], (0, -1.6))
+            fork[:, 0] = np.maximum(fork[:, 0], 0)
+            web += [arch(fork * [side, np.sign(to[1])], depth, Roof_Vault, -0.3) for side in (1, -1)]
+        webs.append(web)
+    crown = Element_Height - (Bottom_Countersink_Depth if Roof_Is_Bottom else Top_Countersink_Depth) - Shell_Size
+    space = space_below(ceiling(openings, webs, Roof_Vault), ri, ro, crown, Roof_Fillet)
+    if Roof_Is_Bottom:
+        space = trimesh.Trimesh(space.vertices * [1, 1, -1] + [0, 0, Element_Height], space.faces[:, ::-1], process=False)
+    return space
 
 
 def AlignmentHoles():
@@ -486,27 +553,21 @@ def LabelText(flatness_tolerance_mm=0.005):
     literal here too. Uses cylinder_machine.build_text_string() (shared
     with Hammond's Label() - see that function's docstring for the full
     derivation, originally written here before being promoted to the
-    shared module)."""
+    shared module). Since 2026-12-21 each radial distance is to the MIDDLE of
+    that line's capitals, not its baseline."""
     z_offset = Bottom_Countersink_Depth + Shuttle_Label_Depth
-    label1b = sp.scad_transform(
-        cylinder_machine.build_text_string(Shuttle_Label1b, Shuttle_Label_Size, LABEL_FONT_PATH, 2.0, flatness_tolerance_mm,
-                                           surface_z=Shuttle_Label_Depth, draft_deg=Logo_Draft),
-        ("translate", [Shuttle_Label1b_Radial, 0, z_offset]),
-        ("rotate", [180, 0, 90]),
-    )
-    label1a = sp.scad_transform(
-        cylinder_machine.build_text_string(Shuttle_Label1a, Shuttle_Label_Size, LABEL_FONT_PATH, 2.0, flatness_tolerance_mm,
-                                           surface_z=Shuttle_Label_Depth, draft_deg=Logo_Draft),
-        ("translate", [Shuttle_Label1a_Radial, 0, z_offset]),
-        ("rotate", [180, 0, 90]),
-    )
-    label2 = sp.scad_transform(
-        cylinder_machine.build_text_string(Shuttle_Label2, Shuttle_Label_Size, LABEL_FONT_PATH, 2.0, flatness_tolerance_mm,
-                                           surface_z=Shuttle_Label_Depth, draft_deg=Logo_Draft),
-        ("translate", [Shuttle_Label2_Radial, 0, z_offset]),
-        ("rotate", [180, 0, 90]),
-    )
-    return sp.union_all([label1b, label1a, label2])
+    capital = glyph_poc.build_flat_text("H", flatness_tolerance_mm, 1.0, font_size_mm=Shuttle_Label_Size, font_path=LABEL_FONT_PATH).bounds
+    lines = []
+    for text, radial in ((Shuttle_Label1a, Shuttle_Label1a_Radial), (Shuttle_Label1b, Shuttle_Label1b_Radial), (Shuttle_Label2, Shuttle_Label2_Radial)):
+        if not text.strip():
+            continue
+        line = cylinder_machine.build_text_string(text, Shuttle_Label_Size, LABEL_FONT_PATH, 2.0, flatness_tolerance_mm,
+                                                  surface_z=Shuttle_Label_Depth, draft_deg=Logo_Draft)
+        # centred on what is seen: the line's own ends, and the middle of its capitals (v2 used the baseline and the
+        # advance widths, which left the lines uneven round the shaft)
+        line = sp.translate(line, [-(line.bounds[0][0] + line.bounds[1][0]) / 2.0, -(capital[0][1] + capital[1][1]) / 2.0, 0])
+        lines.append(sp.scad_transform(line, ("translate", [radial, 0, z_offset]), ("rotate", [180, 0, 90])))
+    return sp.union_all(lines) if lines else None
 
 
 def SpeedHoles():
@@ -595,7 +656,6 @@ def _subtractive_parts(render_core_groove):
         PositionerPins(),
         HollowBody(),
         AlignmentHoles(),
-        LabelText(),
         SpeedHoles(),
         MinkCleanup(),
         CenterShaft(),
@@ -607,9 +667,7 @@ def _subtractive_parts(render_core_groove):
         TopCoreChamfer(),
         cylinder_machine.CoreEllipses(),
     ]
-    roof = RoofTaper()
-    if roof is not None:
-        parts.append(roof)
+    parts += [part for part in (LabelText(), RoofTaper()) if part is not None]
     if render_core_groove:
         parts.append(cylinder_machine.CoreGrooves(0))
     return parts

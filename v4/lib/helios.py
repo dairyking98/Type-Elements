@@ -148,6 +148,8 @@ def configure(config_path):
     g["Element_Indicator_Hole_Diameter"] = e["element_indicator_hole_diameter"]
     g["Element_Shell_Thickness"] = e["element_shell_thickness"]
     g["Element_Inside_Radius"] = e["element_inside_radius"]
+    g["Roof_Vault"] = float(e.get("roof_vault_deg", 0.0))      # 0 = the plain, nearly flat roof
+    g["Roof_Fillet"] = float(e.get("roof_fillet_mm", 0.8))
     g["Element_Clip_Height"] = e["element_clip_height"]
     g["Element_Clip_Diameter"] = e["element_clip_diameter"]
     g["Element_Wire_Diameter"] = e["element_wire_diameter"]
@@ -350,6 +352,14 @@ def HollowingElement():
         (x_max, y_min),               # Bottom Right
     ]
     circles = [Point(px, py).buffer(r, resolution=32) for px, py in centers]
+    if Roof_Vault > 0:
+        # A tent, highest midway between hub and wall (this roof has no speed holes for domes), 1 mm of plate over its peak
+        from shapely.geometry import box as shapely_box
+        lower = unary_union([circles[0], circles[4], shapely_box(x_min - r, y_min, x_max + r, Element_Height)]).union(
+            unary_union([circles[0], circles[4]]).convex_hull)
+        space = sp.revolve_polygon(list(lower.exterior.coords), sections=Surface_Fn)
+        return space.intersection(cylinder_machine.vaulted_space(
+            x_min - r, x_max + r, Element_Height - 1.0, Roof_Vault, Roof_Fillet, ridge=(x_min + x_max) / 2), engine="manifold")
     hull_poly = unary_union(circles).convex_hull
     profile = list(hull_poly.exterior.coords)
     return sp.revolve_polygon(profile, sections=Surface_Fn)

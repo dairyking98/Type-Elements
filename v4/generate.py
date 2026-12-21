@@ -64,6 +64,16 @@ def _load_machine(config_path):
     return importlib.import_module(cfg.get("machine", "blickensderfer"))
 
 
+def _print_orientation(bd, mesh):
+    """build.print_upside_down: turned over the way that machine's ResinPrint()
+    does it, for supports from the slicer (built-in ones come turned over)."""
+    if not (getattr(bd, "CONFIG", None) or {}).get("build", {}).get("print_upside_down", False):
+        return mesh
+    import scad_primitives as sp
+    print("print_upside_down: STL turned over, top face down", flush=True)
+    return sp.scad_transform(mesh, ("translate", [0, 0, bd.Element_Height]), ("rotate", [0, 180, 0]))
+
+
 def _report_glyph_problems():
     """WARNING for every character a font didn't have (glyph_poc.GLYPH_
     PROBLEMS) - printed after `wrote ...` like the overhang report, so a
@@ -314,6 +324,7 @@ def main():
             minkowski_enabled=args.minkowski_enabled,
             draft_angle_deg=args.draft_angle_deg,
         )
+        full = _print_orientation(bd, full)
         full = _apply_cross_section(full, args.cross_section_angle_deg)
         build_log.mesh_report(full, "CalibrationElement")
         build_log.atomic_export(full, out_path)
@@ -388,6 +399,8 @@ def main():
             draft_angle_deg=args.draft_angle_deg,
         )
         label = "ResinPrint" if resin_support else "FullElement"
+        if not resin_support:
+            full = _print_orientation(bd, full)
     full = _apply_cross_section(full, args.cross_section_angle_deg)
 
     build_log.mesh_report(full, label)

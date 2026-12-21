@@ -656,48 +656,73 @@ ROOF_WEB_SIDE = 80.0   # deg from horizontal, its flanks
 ROOF_WEB_EASE = 2.0    # deg, how much shallower than the domes its arch runs
 
 
-def _roof_vault():
-    """Everything below the vaulted roof (roof_vault_deg > 0), as a solid to
-    intersect the hollow with. The ceiling is one height field: a dome round
-    every speed hole, rising to the hole's edge at roof_vault_deg from
-    horizontal, so it only ever hangs lower towards something that holds it.
-    Where two domes meet they leave a web from hub to outer wall, with gussets
-    at both ends; a pointed-arch blade (below) keeps its underside from running
-    level mid-span. Checked in PreForm 2026-12-20: no supports inside at 36 deg,
-    fillet 0.8 (layer_check.py finds what it would object to). Blended edges: a soft minimum between domes, a round
-    corner into each hole, roof_fillet_mm at hub and wall. The plate over the
-    crown is as thick as the plain roof at its peak."""
-    ri, ro = Shaft_Diameter / 2 + Wall_Min_Thickness, Element_Diameter / 2 - Wall_Min_Thickness
-    crown, slope = Element_Height - Wall_Min_Thickness + Roof_Offset, np.tan(np.radians(Roof_Vault))
-    soft, f, over = 0.06, max(Roof_Fillet, 1e-3), 0.02       # soft: web edge blend; more leaves a wider level strip under each web
-    # The hole's lower corner is rounded INTO the hole: the ceiling only gets
-    # steeper towards the edge. (Easing it level there leaves a flat ring round
-    # every hole, and PreForm hangs supports on it.)
-    nose, up = 0.6, np.radians(Roof_Vault)
+class RoofWeb:
+    """One blade of vaulted_space: through (x, y) along bearing (radians), its
+    peak there, reaching from start to end along that line (mm, + = along the
+    bearing). At its peak it hangs as low as the domes do there."""
+    def __init__(self, x, y, bearing, start=-np.inf, end=np.inf):
+        self.x, self.y, self.bearing, self.start, self.end = x, y, bearing, start, end
+
+    @classmethod
+    def radial(cls, r, bearing, **kw):
+        kw.setdefault("start", -r)                         # stay on this side of the axis
+        return cls(r * np.cos(bearing), r * np.sin(bearing), bearing, **kw)
+
+
+def vaulted_space(ri, ro, crown, angle, fillet, holes=(), webs=(), ridge=None):
+    """Everything below a vaulted roof, as a solid to intersect a hollow with,
+    so the ceiling prints without supports. ri/ro: the hollow's inner and outer
+    radius; crown: the ceiling's highest z; angle: its slope from horizontal.
+
+    holes: (x, y, radius) of every opening through the roof. The ceiling is one
+    height field: a dome round each hole, rising to the hole's edge, so it only
+    ever hangs lower towards something that holds it. That is the least
+    material that keeps the whole ceiling at the angle. Where two domes meet
+    they leave a web from hub to wall with gussets at both ends.
+
+    webs: RoofWeb blades under those webs. Two domes alone meet in a ridge that
+    runs nearly level midway between the holes: printing, its halves would grow
+    towards each other through open air. A blade falls at the angle instead,
+    both ways from its peak (a pointed arch) or one way, away from an opening
+    (never past its peak: that end would hang in mid-air).
+
+    ridge: for a closed roof without openings, the radius of a plain tent's
+    peak instead of domes.
+
+    Blended edges: a soft minimum between domes, hole corners rounded INTO the
+    hole (easing the ceiling level there leaves a flat ring round every hole,
+    and PreForm hangs supports on it), fillet at hub and wall. Checked in
+    PreForm 2026-12-20 on the Blick: no supports inside at 36 deg, fillet 0.8
+    (layer_check.py finds what it would object to)."""
+    slope, up, soft, over = np.tan(np.radians(angle)), np.radians(angle), 0.06, 0.02
+    nose, f = 0.6, max(fillet, 1e-3)
     s_nose, rise = nose * (1 - np.sin(up)), nose * np.cos(up) - slope * nose * (1 - np.sin(up))
-    n_r, n_t = 90, 88 * Speed_Hole_Qty
+
+    def ceiling(x, y):
+        """Drop below the crown, before blades and fillets."""
+        if ridge is not None:
+            return np.hypot(slope * (np.hypot(x, y) - ridge), 0.05) - 0.05
+        drops = []
+        for hx, hy, hr in holes:
+            s = np.hypot(x - hx, y - hy) - hr
+            arc = np.sqrt(np.maximum(nose ** 2 - (nose - np.clip(s, 0, s_nose)) ** 2, 0)) - nose * np.cos(up) + slope * s_nose
+            drops.append(np.where(s >= s_nose, slope * s, np.where(s > 0, arc, -rise + 3 * np.maximum(s, -0.15))))
+        drops = np.array(drops)
+        low = drops.min(axis=0)
+        return low - soft * np.log(np.exp(-(drops - low) / soft).sum(axis=0))
+
+    n_r, n_t = 90, 704
     r, theta = np.linspace(ri - over, ro + over, n_r), np.linspace(0, 2 * np.pi, n_t, endpoint=False)
     R, T = np.meshgrid(r, theta, indexing="ij")
     x, y = R * np.cos(T), R * np.sin(T)
-    drops = []
-    for k in range(Speed_Hole_Qty):
-        a = 2 * np.pi * k / Speed_Hole_Qty
-        s = np.hypot(x - Speed_Hole_Radial * np.cos(a), y - Speed_Hole_Radial * np.sin(a)) - Speed_Hole_ID / 2
-        arc = np.sqrt(np.maximum(nose ** 2 - (nose - np.clip(s, 0, s_nose)) ** 2, 0)) - nose * np.cos(up) + slope * s_nose
-        drops.append(np.where(s >= s_nose, slope * s, np.where(s > 0, arc, -rise + 3 * np.maximum(s, -0.15))))
-    drops = np.array(drops)
-    low = drops.min(axis=0)
-    drop = low - soft * np.log(np.exp(-(drops - low) / soft).sum(axis=0))
-    # Pointed arch under each web. Two domes alone meet in a ridge that runs
-    # nearly level midway between the holes: printing, its halves would grow
-    # towards each other through open air. A narrow blade falls both ways from
-    # that point at the same angle instead.
-    half = np.pi / Speed_Hole_Qty
-    turn = (T % (2 * half)) - half                         # angle from the nearest web
-    along, across = R * np.cos(turn) - Speed_Hole_Radial * np.cos(half), np.abs(R * np.sin(turn))
-    crest = slope * (Speed_Hole_Radial * np.sin(half) - Speed_Hole_ID / 2)
-    blade = crest + np.tan(np.radians(Roof_Vault - ROOF_WEB_EASE)) * np.abs(along) - np.tan(np.radians(ROOF_WEB_SIDE)) * np.maximum(across - ROOF_WEB_TIP / 2, 0)
-    drop = np.maximum(drop, blade)
+    drop = ceiling(x, y)
+    run = np.tan(np.radians(angle - ROOF_WEB_EASE))
+    for w in webs:
+        c, s_ = np.cos(w.bearing), np.sin(w.bearing)
+        along, across = (x - w.x) * c + (y - w.y) * s_, np.abs((y - w.y) * c - (x - w.x) * s_)
+        depth = slope * min(np.hypot(w.x - hx, w.y - hy) - hr for hx, hy, hr in holes)
+        blade = depth + run * np.abs(along) - np.tan(np.radians(ROOF_WEB_SIDE)) * np.maximum(across - ROOF_WEB_TIP / 2, 0)
+        drop = np.where((along > w.start) & (along < w.end), np.maximum(drop, blade), drop)
     for d in (R - ri, ro - R):                              # quarter-round into hub and wall
         d = np.clip(d, 0, f)
         drop += f - np.sqrt(f ** 2 - (f - d) ** 2)
@@ -713,6 +738,18 @@ def _roof_vault():
     p, q = at(n_r - 1, j), at(n_r - 1, j + 1)
     faces += [(p, p + n, q), (q, p + n, q + n)]
     return trimesh.Trimesh(np.vstack([top, base]), np.vstack([np.column_stack(t) for t in faces]), process=False)
+
+
+def _roof_vault():
+    """vaulted_space for the Blickensderfer/Postal wheel: a dome round every
+    speed hole, a pointed-arch web between each two. The plate over the crown
+    is as thick as the plain roof at its peak."""
+    ri, ro = Shaft_Diameter / 2 + Wall_Min_Thickness, Element_Diameter / 2 - Wall_Min_Thickness
+    half = np.pi / Speed_Hole_Qty
+    at = [2 * half * k for k in range(Speed_Hole_Qty)]
+    return vaulted_space(ri, ro, Element_Height - Wall_Min_Thickness + Roof_Offset, Roof_Vault, Roof_Fillet,
+                         holes=[(Speed_Hole_Radial * np.cos(a), Speed_Hole_Radial * np.sin(a), Speed_Hole_ID / 2) for a in at],
+                         webs=[RoofWeb.radial(Speed_Hole_Radial * np.cos(half), a + half) for a in at])
 
 
 def HollowRevolve():
@@ -865,24 +902,28 @@ def CoreEllipses():
             ("rotate", [90, 0, 90]),
         )
         turn = n * 360.0 / Core_Web_Qty
-        if float(globals().get("Roof_Vault", 0.0) or 0.0) > 0:      # keep the slots off the roof webs' feet: line up with a speed hole
+        vaulted = float(globals().get("Roof_Vault", 0.0) or 0.0) > 0
+        if vaulted and "Core_Web_Bearings" in globals():
+            turn = Core_Web_Bearings[n]                             # a machine's own choice, for the same reason
+        elif vaulted and "Speed_Hole_Qty" in globals():             # keep the slots off the roof webs' feet: line up with a speed hole
             turn = np.floor(turn * Speed_Hole_Qty / 360.0 + 0.5) * 360.0 / Speed_Hole_Qty
+        if vaulted:
+            shape = sp.translate(shape, [0, 0, -globals().get("Core_Web_Lower", 0.0)])
         parts.append(sp.rotate_z(shape, turn))
     return sp.union_all(parts)
 
 
-def _logo_cells(flatness_tolerance_mm):
-    """Where each Logo_Text character sits along the ring, in units of
-    Logo_Text_Spacing (the AVERAGE step per character), centred on 0. Each
+def ring_cells(text, size, font_path, flatness_tolerance_mm):
+    """Where each character of a text set round a ring sits, in units of its
+    spacing setting (the AVERAGE step per character), centred on 0. Each
     character gets a share of the ring in proportion to its advance, so a
     proportional font is spaced like normal type and a monospaced one keeps
     the plain equal steps. Returns (centers, advances_mm, monospaced)."""
-    n_chars = len(Logo_Text)
+    n_chars = len(text)
     if not n_chars:
         return [], [], True
-    scale = em_to_mm_scale(Logo_Text_Size, load_font_face(LOGO_FONT_PATH).units_per_EM)
-    adv = [get_glyph_contours_and_advance(ch, flatness_tolerance_mm, scale, font_path=LOGO_FONT_PATH)[1]
-           for ch in Logo_Text]
+    scale = em_to_mm_scale(size, load_font_face(font_path).units_per_EM)
+    adv = [get_glyph_contours_and_advance(ch, flatness_tolerance_mm, scale, font_path=font_path)[1] for ch in text]
     if min(adv) <= 0 or max(adv) - min(adv) < 0.01 * max(adv):
         return [n - (n_chars - 1) / 2 for n in range(n_chars)], adv, True
     mean = sum(adv) / n_chars
@@ -910,7 +951,7 @@ def LogoText(flatness_tolerance_mm=0.005):
     each get centered on a different Y, breaking a common baseline across
     the ring. Baseline alignment is the standard convention for setting
     multi-character text for exactly this reason."""
-    centers, advances, monospaced = _logo_cells(flatness_tolerance_mm)
+    centers, advances, monospaced = ring_cells(Logo_Text, Logo_Text_Size, LOGO_FONT_PATH, flatness_tolerance_mm)
     parts = []
     for n, ch in enumerate(Logo_Text):
         if ch == " ":
