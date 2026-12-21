@@ -77,7 +77,7 @@ class Bench:
         out = os.path.join(HERE, f"{machine}.json"); json.dump({"commands": self.cmds}, open(out, "w"), indent=1)
         print(f"{machine}: {len(self.cmds)} steps -> {out}")
 
-def core(b, cm, top, taper_top, bottom, chamfer_top=True):
+def core(b, cm, top, taper_top, bottom, chamfer_top=True, top_step="core_sec_offset/4"):
     """v4's shared shaft core (cylinder_machine Core, SecondaryCore, CoreChamfer, CoreEllipses, CoreGrooves).
     Needs parameter shaft_d; top/taper_top/bottom are expressions."""
     b.params(core_contact=cm.Core_Contact_Length, core_chamfer=cm.Core_Chamfer, groove_d=cm.Core_Groove_D,
@@ -92,7 +92,7 @@ def core(b, cm, top, taper_top, bottom, chamfer_top=True):
     b.revolve("Core chamfer bottom", [("0", f"{bottom} - {E} mm"), ("shaft_d/2 + core_chamfer", f"{bottom} - {E} mm"),
                                       (rs, f"{bottom} + core_chamfer"), ("0", f"{bottom} + core_chamfer")])
     if chamfer_top:
-        rt = "shaft_d/2 + core_sec_offset/4"
+        rt = f"shaft_d/2 + {top_step}"
         b.revolve("Core chamfer top", [("0", f"{top} + {E} mm"), (rt + " + core_chamfer", f"{top} + {E} mm"),
                                        (rt, f"{top} - core_chamfer"), ("0", f"{top} - core_chamfer")])
     # webs: slots through the core wall, radially out to 5 mm
@@ -107,12 +107,17 @@ def core(b, cm, top, taper_top, bottom, chamfer_top=True):
         b.ring("Core web", q, "Core webs", skip=[k + 1 for k in range(q) if k not in at])
     else: b.ring("Core web", cm.Core_Web_Qty, "Core webs")
 
-def grooves(b, cm, top, bottom):
-    """45-deg helical grooves in the bore, alternating hand. Last: they are the slowest cut."""
+def grooves(b, cm, top, bottom, start=None, end=None):
+    """45-deg helical grooves in the bore, alternating hand. Last: they are the slowest cut. They run out through both
+    end faces, or (start, end) stay between two heights, on the same helix."""
     half = cm.Core_Groove_Qty // 2
+    full = f"({top} + {2*E} mm)"; turns = f"({top} - ({bottom}) + {2*E} mm)/(3.14159265358979*shaft_d)"
+    low, tall = (f"-{E} mm", full) if start is None else (start, f"({end}) - ({start})")
+    share = "" if start is None else f"*(({tall})/{full})"
     for hand, name in ((True, "Core groove A"), (False, "Core groove B")):
         b.add("solid.coil", diameter="shaft_d", section="circular", section_size="groove_d", section_position="center",
-              height=f"{top} + {2*E} mm", revolutions=f"({top} - ({bottom}) + {2*E} mm)/(3.14159265358979*shaft_d)",
-              base=["0", "0", f"-{E} mm"], axis="Z", start_angle=deg(0 if hand else 360 / cm.Core_Groove_Qty),
+              height=tall if start is not None else f"{top} + {2*E} mm", revolutions=turns + share, base=["0", "0", low], axis="Z",
+              start_angle=deg(0 if hand else 360 / cm.Core_Groove_Qty) + ("" if start is None else
+                          f" {'+' if hand else '-'} 360 deg*({turns})*(({start} + {E} mm)/{full})"),
               clockwise=not hand, operation="cut", name=name)
         b.ring(name, half, name + "s")

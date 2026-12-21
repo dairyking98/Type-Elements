@@ -145,8 +145,7 @@ def configure(config_path):
     g["Roof_Fillet"] = float(e.get("roof_fillet_mm", 0.5))
     g["Core_Groove_Qty"] = e["core_groove_qty"]
     g["Core_Groove_D"] = e["core_groove_d"]
-    # + the grooves' depth: they run out through the end faces, and would notch a chamfer no deeper than they are
-    g["Core_Chamfer"] = e["core_chamfer"] + (e["core_groove_d"] / 2.0 if cfg["build"].get("render_core_groove", True) else 0.0)
+    g["Core_Chamfer"] = e["core_chamfer"]
     g["Core_Bottom_Offset"] = e["core_bottom_offset"]
     g["Core_Contact_Length"] = e["core_contact_length"]
     g["Core_Web_Width"] = e["core_web_width"]
@@ -182,7 +181,7 @@ def configure(config_path):
     # opposite of what's needed: the narrow end must stay put at the
     # normal unmodified position while the wide end extends upward).
     # Both cones are lines in (height above Core_Top_Z, radius) space:
-    #   chamfer: r = (Shaft_Diameter/2 + Core_Secondary_ID_Offset/4 + Core_Chamfer) + h
+    #   chamfer: r = (Shaft_Diameter/2 + Core_Chamfer) + h
     #     (h = how far the wide end is pushed above Core_Top_Z; the cone's
     #     slope is ~1 - CoreChamferShape's d1 radius grows by exactly
     #     Core_Chamfer over a height of Core_Chamfer+z)
@@ -194,7 +193,7 @@ def configure(config_path):
     generate_support = cfg["build"]["resin_support"]
     if generate_support:
         g["Core_Top_Z"] = g["Element_Height"] - g["Top_Countersink_Depth"] - 1
-        _chamfer_flat_r = g["Shaft_Diameter"] / 2.0 + g["Core_Secondary_ID_Offset"] / 4.0
+        _chamfer_flat_r = g["Shaft_Diameter"] / 2.0
         _roof_slope = g["Countersink_Diameter"] / 2.0
         _crossing_h = (_chamfer_flat_r + g["Core_Chamfer"]) / (_roof_slope - 1.0)
     else:
@@ -639,16 +638,28 @@ def TopCoreChamfer():
     Core_Chamfer_Top_Size/Core_Chamfer_Top_Anchor_Z derivation for why this
     is built directly instead of through cylinder_machine.CoreChamfer()'s
     chamfer_top branch. The shape's narrow end (matching the plain
-    Shaft_Diameter+Core_Secondary_ID_Offset/2, CoreChamferShape's fixed d2)
+    Shaft_Diameter, CoreChamferShape's fixed d2)
     stays at the normal unmodified chamfer position; the wide end (sized by
     Core_Chamfer_Top_Size) is placed at Core_Chamfer_Top_Anchor_Z, meeting
     RoofTaper()'s cone exactly where the two would naturally cross (or,
     with no resin support, collapsing to the same plain chamfer
     cylinder_machine.CoreChamfer(chamfer_top=True) would have built)."""
-    shape = cylinder_machine.CoreChamferShape(Core_Secondary_ID_Offset / 2, size=Core_Chamfer_Top_Size)
+    shape = cylinder_machine.CoreChamferShape(0, size=Core_Chamfer_Top_Size)     # down to the bore itself, no step
     return sp.scad_transform(shape,
                               ("translate", [0, 0, Core_Chamfer_Top_Anchor_Z]),
                               ("rotate", [180, 0, 0]))
+
+
+GROOVE_LIP = 0.3       # mm of plain bore between each chamfer and the grooves
+
+
+def _bore_grooves():
+    """The friction grooves, kept inside the bore: running out through the end
+    faces, as the other machines' do, they notch both chamfers all round."""
+    low = Core_Bottom_Z + Core_Chamfer + GROOVE_LIP
+    high = Core_Top_Z - Core_Chamfer - GROOVE_LIP
+    inside = sp.cylinder_z(Shaft_Diameter + 4 * Core_Groove_D, high - low, sections=64, base_z=low)
+    return cylinder_machine.CoreGrooves(0).intersection(inside, engine="manifold")
 
 
 def _subtractive_parts(render_core_groove):
@@ -669,7 +680,7 @@ def _subtractive_parts(render_core_groove):
     ]
     parts += [part for part in (LabelText(), RoofTaper()) if part is not None]
     if render_core_groove:
-        parts.append(cylinder_machine.CoreGrooves(0))
+        parts.append(_bore_grooves())
     return parts
 
 

@@ -162,7 +162,7 @@
    "command": "parameters.add",
    "params": {
     "name": "core_chamfer",
-    "expression": "0.8 mm"
+    "expression": "0.5 mm"
    }
   },
   {
@@ -326,11 +326,11 @@
       "-(element_h - top_sink + 0.01 mm)"
      ],
      [
-      "shaft_d/2 + core_sec_offset/4 + core_chamfer",
+      "shaft_d/2 + 0 mm + core_chamfer",
       "-(element_h - top_sink + 0.01 mm)"
      ],
      [
-      "shaft_d/2 + core_sec_offset/4",
+      "shaft_d/2 + 0 mm",
       "-(element_h - top_sink - core_chamfer)"
      ],
      [
@@ -1328,21 +1328,28 @@
    }
   },
   {
+   "command": "parameters.add",
+   "params": {
+    "name": "groove_lip",
+    "expression": "0.3 mm"
+   }
+  },
+  {
    "command": "solid.coil",
    "params": {
     "diameter": "shaft_d",
     "section": "circular",
     "section_size": "groove_d",
     "section_position": "center",
-    "height": "element_h - top_sink + 0.02 mm",
-    "revolutions": "(element_h - top_sink - (bottom_sink) + 0.02 mm)/(3.14159265358979*shaft_d)",
+    "height": "(element_h - top_sink - core_chamfer - groove_lip) - (bottom_sink + core_chamfer + groove_lip)",
+    "revolutions": "(element_h - top_sink - (bottom_sink) + 0.02 mm)/(3.14159265358979*shaft_d)*(((element_h - top_sink - core_chamfer - groove_lip) - (bottom_sink + core_chamfer + groove_lip))/(element_h - top_sink + 0.02 mm))",
     "base": [
      "0",
      "0",
-     "-0.01 mm"
+     "bottom_sink + core_chamfer + groove_lip"
     ],
     "axis": "Z",
-    "start_angle": "0 deg",
+    "start_angle": "0 deg + 360 deg*((element_h - top_sink - (bottom_sink) + 0.02 mm)/(3.14159265358979*shaft_d))*((bottom_sink + core_chamfer + groove_lip + 0.01 mm)/(element_h - top_sink + 0.02 mm))",
     "clockwise": false,
     "operation": "cut",
     "name": "Core groove A"
@@ -1366,15 +1373,15 @@
     "section": "circular",
     "section_size": "groove_d",
     "section_position": "center",
-    "height": "element_h - top_sink + 0.02 mm",
-    "revolutions": "(element_h - top_sink - (bottom_sink) + 0.02 mm)/(3.14159265358979*shaft_d)",
+    "height": "(element_h - top_sink - core_chamfer - groove_lip) - (bottom_sink + core_chamfer + groove_lip)",
+    "revolutions": "(element_h - top_sink - (bottom_sink) + 0.02 mm)/(3.14159265358979*shaft_d)*(((element_h - top_sink - core_chamfer - groove_lip) - (bottom_sink + core_chamfer + groove_lip))/(element_h - top_sink + 0.02 mm))",
     "base": [
      "0",
      "0",
-     "-0.01 mm"
+     "bottom_sink + core_chamfer + groove_lip"
     ],
     "axis": "Z",
-    "start_angle": "22.5 deg",
+    "start_angle": "22.5 deg - 360 deg*((element_h - top_sink - (bottom_sink) + 0.02 mm)/(3.14159265358979*shaft_d))*((bottom_sink + core_chamfer + groove_lip + 0.01 mm)/(element_h - top_sink + 0.02 mm))",
     "clockwise": true,
     "operation": "cut",
     "name": "Core groove B"
