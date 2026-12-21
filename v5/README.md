@@ -19,7 +19,7 @@ Options: `--ui DIR` (serve a different front end), `--config-dir DIR`
 (scratch config copies for testing), `--port`, `--host` (default 127.0.0.1 =
 this computer only). First time: `v4/.venv/bin/python3 -m pip install fastapi uvicorn`.
 
-**Try it:** [type-elements.leonardchau.com/app/](https://type-elements.leonardchau.com/app/) -
+**Try it:** [leonardchau.com/Type-Elements/app/](https://leonardchau.com/Type-Elements/app/) -
 runs entirely in your browser, nothing to install.
 
 ## Two engines, one API

@@ -16,7 +16,7 @@ swiftshader for software WebGL - no GPU or X server needed).
 
 Output goes to site/assets/thumbnails/<model>.png - same directory Jekyll
 already serves assets/models/ from, so these publish at
-https://type-elements.leonardchau.com/assets/thumbnails/<model>.png with
+https://leonardchau.com/Type-Elements/assets/thumbnails/<model>.png with
 no extra deploy config. Portfolio site pages should link to that URL
 directly rather than keeping their own copy.
 """

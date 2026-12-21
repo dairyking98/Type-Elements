@@ -55,6 +55,10 @@ jobs:
         env:
           JEKYLL_ENV: production
 
+      # The site lives at leonardchau.com/Type-Elements/: prefix root links in the built pages
+      - name: Prefix page links with the base path
+        run: python3 v4/site/prefix_paths.py _site /Type-Elements
+
       # v5's UI is plain static files - published as-is at /app/. It talks to
       # an engine on the visitor's own computer (v5/server.py) until the
       # in-browser engine exists; see v5/ENGINE_API.md.
@@ -76,4 +80,3 @@ jobs:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./_site
           publish_branch: gh-pages
-          cname: type-elements.leonardchau.com

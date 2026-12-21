@@ -3,7 +3,7 @@
 //
 // Where the engine is: when this page is served BY the engine (/app/ on
 // the local server), same origin. When it's hosted elsewhere - the GitHub
-// Pages copy at type-elements.leonardchau.com/app/ - it talks to an engine
+// Pages copy at leonardchau.com/Type-Elements/app/ - it talks to an engine
 // on the visitor's own computer, http://127.0.0.1:8090 unless they changed
 // it (stored per browser).
 const sameOrigin = location.protocol === "http:";   // the local server is plain http; the hosted copy is always https

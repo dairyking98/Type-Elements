@@ -42,7 +42,7 @@ DEFAULT_UI = os.path.join(V5, "ui")
 # The hosted UI (GitHub Pages) may call this local engine from another origin.
 # Only those origins are allowed; allow_private_network answers Chrome's
 # Private/Local Network Access preflight for a public page reaching 127.0.0.1.
-HOSTED_UI_ORIGINS = ["https://type-elements.leonardchau.com", "https://dairyking98.github.io"]
+HOSTED_UI_ORIGINS = ["https://leonardchau.com", "https://type-elements.leonardchau.com", "https://dairyking98.github.io"]
 
 app = FastAPI(title="Type Elements engine")
 BUILD = SimpleNamespace(proc=None)
