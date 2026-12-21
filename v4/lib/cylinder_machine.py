@@ -1145,8 +1145,12 @@ def GaugeTestSubtractive(offset, render_core_groove=None, label=True):
     return sp.union_all(parts)
 
 
-def GaugeTestSet(render_core_groove=None, gauge_offset_start=None, gauge_offset_int=None):
+def GaugeTestSet(render_core_groove=None, gauge_offset_start=None, gauge_offset_int=None, supports=None):
+    """supports=None follows gauge.gauge_supports (default True: v2's own
+    rods + raft, print as is); False leaves them off for the slicer's
+    auto supports (PreForm on the Form Studio 1)."""
     _require_configured()
+    supports = globals().get("Gauge_Supports", True) if supports is None else supports
     gauge_offset_start = Gauge_Offset_Start if gauge_offset_start is None else gauge_offset_start
     gauge_offset_int = Gauge_Offset_Int if gauge_offset_int is None else gauge_offset_int
     radius = Shaft_Diameter + Wall_Min_Thickness * 2 - Wall_Min_Thickness / 2
@@ -1161,6 +1165,9 @@ def GaugeTestSet(render_core_groove=None, gauge_offset_start=None, gauge_offset_
     print(f"GaugeTestSet: subtractive unioned, {len(subtractive_parts)} parts", flush=True)
 
     body = RevolverSolid().difference(subtractive, engine="manifold")
+    if not supports:
+        body, _, _, _ = sp.check_and_repair(body, label="GaugeTestSet")
+        return body
 
     support_parts = []
     for n in range(6):

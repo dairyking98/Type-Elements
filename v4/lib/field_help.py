@@ -34,7 +34,9 @@ FAMILY_OF = {'blickensderfer': 'cylinder',
 
 FIELD_TEXT = {
  'gauge_label_size_mm': {'label': 'Label size (mm)',
-                         'help': 'Height of the hole diameters engraved on the gauge pockets. Larger is easier to read.'},'a_colon_length_mm': {'label': 'A-to-: span (mm)',
+                         'help': 'Height of the hole diameters engraved on the gauge pockets. Larger is easier to read.'},
+ 'gauge_supports': {'label': 'Built-in supports',
+                    'help': 'On: the gauge comes with its own rods and raft, print it as is. Off: no supports, for the slicer\'s auto supports (PreForm).'},'a_colon_length_mm': {'label': 'A-to-: span (mm)',
                        'help': 'Distance from the A key to the : key on the middle row, measured on a real card. '
                                'Change only if your keyboard differs.'},
  'aligning_cut_mm': {'label': 'Platen curve position (mm)',

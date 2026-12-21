@@ -153,6 +153,14 @@ def main():
                          help="build the Shaft Gauge Test set (a small calibration test "
                               "print for finding element.core_id_offset) instead of the "
                               "real element - see blickensderfer.GaugeTestSet")
+    parser.add_argument("--no-gauge-supports", action="store_true",
+                        help="--gauge without the built-in rods + raft, for the slicer's "
+                             "auto supports (same as gauge.gauge_supports: false)")
+    parser.add_argument("--gauge-offset-start", type=float, default=None,
+                        help="--gauge: override gauge.offset_start (first outer pocket's offset "
+                             "from the centre bore, mm)")
+    parser.add_argument("--gauge-offset-int", type=float, default=None,
+                        help="--gauge: override gauge.offset_int (step between outer pockets, mm)")
     parser.add_argument("--calibrate", action="store_true",
                          help="build a Calibration element (sweeps baseline or platen "
                               "cutout per physical column, same test character struck "
@@ -248,7 +256,11 @@ def main():
 
     if args.gauge:
         # not part of the real element at all - no char placement
-        full = bd.GaugeTestSet(render_core_groove=render_core_groove)
+        supports = False if args.no_gauge_supports else None   # None = config gauge.gauge_supports
+        full = bd.GaugeTestSet(render_core_groove=render_core_groove,
+                               gauge_offset_start=args.gauge_offset_start,
+                               gauge_offset_int=args.gauge_offset_int, supports=supports)
+        with_supports = getattr(bd, "Gauge_Supports", True) if supports is None else supports
         full = _apply_cross_section(full, args.cross_section_angle_deg)
         build_log.mesh_report(full, "GaugeTestSet")
         build_log.atomic_export(full, out_path)
@@ -260,11 +272,12 @@ def main():
         shaft = getattr(bd, "Shaft_Diameter", None)
         if args.out is None and shaft is not None:
             import shutil
-            named = f"{os.path.splitext(out_path)[0]}_gauge_center-{shaft:.3f}mm.stl"
+            tag = "" if with_supports else "_nosupports"
+            named = f"{os.path.splitext(out_path)[0]}_gauge_center-{shaft:.3f}mm{tag}.stl"
             shutil.copyfile(out_path, named)
             print(f"wrote {named}", flush=True)
         _report_glyph_problems()
-        _report_overhangs(bd, args, full, "GaugeTestSet", has_supports=None)
+        _report_overhangs(bd, args, full, "GaugeTestSet", has_supports=with_supports)
         return
 
     if args.calibrate:

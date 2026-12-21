@@ -245,6 +245,8 @@ GAUGE_FIELDS = [
      "Added per pocket - pocket n tests offset_start + n*offset_int."),
     ("gauge_label_size_mm", ["gauge", "gauge_label_size_mm"], float, "Label size (mm)",
      "Size of the hole diameters engraved on the pockets."),
+    ("gauge_supports", ["gauge", "gauge_supports"], bool, "Built-in supports",
+     "On: rods + raft built in, print as is. Off: no supports, for the slicer's auto supports (PreForm)."),
 ]
 
 # Mignon-specific tabs - see lib/mignon.py's module docstring for why

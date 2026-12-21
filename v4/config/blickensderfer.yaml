@@ -288,6 +288,7 @@ gauge:
   offset_start: -0.05
   offset_int: 0.025
   gauge_label_size_mm: 3.0
+  gauge_supports: true        # false = no rods + raft, for the slicer's auto supports (PreForm)
 
 # Calibration (v2's Cutout_Test/Baseline_Test/Test_Layout mechanism,
 # lib/testing.scad + lib/glyph_pipeline.scad's TextRing/TextRingDebug) -
