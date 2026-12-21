@@ -5,6 +5,50 @@ v4 is the source of truth: the numbers come from v4's own configure(). Slugs are
 import sys
 from bench import *
 
+def vault(b, cm, ri, ro):
+    """The hollow with v4's vaulted roof (cylinder_machine._roof_vault): made as a body of its own, then cut out.
+    Hollow = turned space, kept only under the domes round the speed holes, minus the pointed-arch blades."""
+    q = cm.Speed_Hole_Qty; half = np.pi / q
+    b.param("vault_a", deg(cm.Roof_Vault), "deg"); b.param("web_a", deg(cm.Roof_Vault - cm.ROOF_WEB_EASE), "deg"); b.param("web_side", deg(cm.ROOF_WEB_SIDE), "deg")
+    b.params(roof_fillet=cm.Roof_Fillet, web_tip=cm.ROOF_WEB_TIP, hole_round="0.6 mm", crown="element_h - wall + roof_offset", hole_r="speed_hole_id/2")
+    b.params(round_w="hole_round*(1 - sin(vault_a))", round_h="hole_round*cos(vault_a) - round_w*tan(vault_a)")
+    b.sketch("XZ", "Hollow profile")
+    b.poly([[r, neg(z)] for r, z in ((ri, "wall + wall_chamfer + core_bottom"), (ri, "element_h"), (ro, "element_h"), (ro, "wall + wall_chamfer"),
+            (ro + " - wall_chamfer", "wall"), (ri + " + wall_chamfer", "wall + core_bottom"))]); b.end()
+    b.add("solid.revolve", axis="Z", operation="new", name="Hollow", body_name="Hollow")
+    # one dome: under a cone falling away from the hole's edge, its corner rounded up into the hole
+    far = "10 mm"; X = lambda r: f"speed_hole_radial + {r}"
+    b.sketch("XZ", "Dome profile")
+    b.poly([[X("hole_r"), neg("crown + round_h")], [X("0 mm"), neg("crown + round_h")], [X("0 mm"), "0"], [X(far), "0"],
+            [X(far), neg(f"crown - ({far} - hole_r)*tan(vault_a)")], [X("hole_r + round_w"), neg("crown - round_w*tan(vault_a)")]], closed=False)
+    b.add("sketch.arc.center_point", center=[X("hole_r + hole_round"), neg("crown + round_h")], start=[X("hole_r"), neg("crown + round_h")],
+          end=[X("hole_r + round_w"), neg("crown - round_w*tan(vault_a)")], clockwise=True); b.end()
+    b.add("solid.revolve", axis={"origin": ["speed_hole_radial", "0", "0"], "dir": [0, 0, 1]}, operation="new", name="Dome", body_name="Dome")
+    b.add("solid.pattern.circular", bodies=["Dome"], axis="Z", count=q, name="Domes")
+    names = ["Dome"] + [f"Dome ({k})" for k in range(2, q + 1)]
+    b.add("solid.combine", target="Dome", tools=names[1:], operation="join", name="Join domes")
+    b.add("solid.combine", target="Hollow", tools=["Dome"], operation="intersect", name="Hollow under the domes")
+    # blades: from the middle of each web down to hub and wall, flanks at web_side; upright cross-sections along the web
+    c, s = float(np.cos(half)), float(np.sin(half))
+    b.params(web_mid=f"speed_hole_radial*{c:.10f}", web_top=f"crown - (speed_hole_radial*{s:.10f} - hole_r)*tan(vault_a)", cut_top="element_h + 1 mm")
+    def section(name, along):
+        z = f"web_top - abs({along})*tan(web_a)"; w = f"(web_tip/2 + (cut_top - ({z}))/tan(web_side))"
+        b.add("sketch.create", plane={"origin": [f"(web_mid + {along})*{c:.10f}", f"(web_mid + {along})*{s:.10f}", "0"], "x_dir": [-s, c, 0], "y_dir": [0, 0, 1]}, name=name)
+        b.poly([["-web_tip/2", z], ["web_tip/2", z], [w, "cut_top"], [neg(w), "cut_top"]]); b.end()
+    section("Web middle", "0 mm"); blades = []
+    for name, end in (("Web, hub side", "-(web_mid - 1 mm)"), ("Web, wall side", "(element_d/2 - web_mid)")):
+        section(name + " end", end)
+        b.add("solid.loft", sections=[{"sketch": "Web middle"}, {"sketch": name + " end"}], operation="cut", targets=["Hollow"], name=name); blades.append(name)
+    b.ring(blades, q, "Roof webs")
+    # fillets where each dome meets hub and wall: picked by a point on every edge (they snap to it and follow size changes)
+    Ri, Ro = cm.Shaft_Diameter / 2 + cm.Wall_Min_Thickness, cm.Element_Diameter / 2 - cm.Wall_Min_Thickness
+    ceil = lambda r: cm.Element_Height - cm.Wall_Min_Thickness + cm.Roof_Offset - (abs(r - cm.Speed_Hole_Radial) - cm.Speed_Hole_ID / 2) * np.tan(np.radians(cm.Roof_Vault))
+    # v4 adds a quarter-round to the drop; a rolling ball in this blunt corner needs a larger radius for the same material
+    turn = np.radians(90 - cm.Roof_Vault) / 2; grow = 0.9 * float(np.sqrt((1 - np.pi / 4) / (np.tan(turn) - turn)))   # 0.9: closest overall fit
+    for name, r in (("Fillet at the wall", Ro), ("Fillet at the hub", Ri)):
+        b.add("solid.fillet", edges=[[float(r * np.cos(2 * half * k)), float(r * np.sin(2 * half * k)), float(ceil(r))] for k in range(q)], radius=f"roof_fillet*{grow:.4f}", body="Hollow", name=name)
+    b.add("solid.combine", target="Element", tools=["Hollow"], operation="cut", name="Hollow out")
+
 def cylinder(machine, cfg):
     """Blickensderfer and Postal."""
     m = load(machine, cfg); import cylinder_machine as cm
@@ -27,7 +71,8 @@ def cylinder(machine, cfg):
         b.extrude("Notch", "element_h"); b.ring("Notch", n, "Notches")
     elif style != cm.WHEEL_STYLE_ROUND: raise SystemExit("banded wheel style: not modelled")
     ri, ro = "shaft_d/2 + wall", "element_d/2 - wall"
-    b.revolve("Hollow", [(ri, "wall + wall_chamfer + core_bottom"), (ri, "element_h - wall - wall_chamfer"),
+    if cm.Roof_Vault > 0: vault(b, cm, ri, ro)
+    else: b.revolve("Hollow", [(ri, "wall + wall_chamfer + core_bottom"), (ri, "element_h - wall - wall_chamfer"),
         (ri + " + wall_chamfer", "element_h - wall"), ("(shaft_d + element_d)/4", "element_h - wall + roof_offset"),
         (ro + " - wall_chamfer", "element_h - wall"), (ro, "element_h - wall - wall_chamfer"), (ro, "wall + wall_chamfer"),
         (ro + " - wall_chamfer", "wall"), (ri + " + wall_chamfer", "wall + core_bottom")])

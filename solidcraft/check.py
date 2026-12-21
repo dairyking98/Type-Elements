@@ -3,7 +3,8 @@
 
 v4's body is built without type and logo, with fine circles. "thick" = mismatch left after shrinking the
 difference by 0.01 mm per side: curve facets vanish there, real errors stay. Exit 1 if thick > 0.05 % of volume
-(0.1 % for Hammond Split: its web tail is panels where v4 has a curved hull, 0.02 mm typical, 0.2 mm at the hub)."""
+(0.1 % for Hammond Split: its web tail is panels where v4 has a curved hull, 0.02 mm typical, 0.2 mm at the hub;
+0.12 % for a vaulted roof: its fillets are rolled here, a quarter-round added to the drop in v4)."""
 import sys, contextlib, io
 STL = __import__("os").path.abspath(sys.argv[2])
 from bench import *
@@ -34,6 +35,7 @@ def reference():
     return (m if hasattr(m, "FullElement") else cm).FullElement()[0]
 
 with contextlib.redirect_stdout(io.StringIO()): ref = reference()
+vaulted = getattr(sys.modules.get("cylinder_machine"), "Roof_Vault", 0) > 0
 a = max(sp.to_manifold(ref).decompose(), key=lambda q: q.volume())
 b = sp.to_manifold(trimesh.load(STL))
 assert b.status() == mf.Error.NoError, b.status()
@@ -44,7 +46,7 @@ for z in np.arange(min(lo[2], hi[2]) + .0503, max(lo[5], hi[5]), STEP):
     p, q = a.slice(z), b.slice(z); d1, d2 = p - q, q - p
     rows.append((z, d1.area() + d2.area(), shrink(d1).area() + shrink(d2).area(), d1, d2))
 skin, thick = sum(r[1] for r in rows) * STEP, sum(r[2] for r in rows) * STEP
-ok = thick < (1e-3 if "split" in machine else 5e-4) * va and np.abs(lo - hi).max() < .02
+ok = thick < (1e-3 if "split" in machine else 1.2e-3 if vaulted else 5e-4) * va and np.abs(lo - hi).max() < .02
 print(f"{'OK  ' if ok else 'BAD '}{machine}: v4 {va:.1f} mm3, SolidCraft {vb:.1f} ({(vb - va) / va * 100:+.2f} %), differs {skin:.2f}, thick {thick:.3f} mm3, bodies {len(b.decompose())}, box off by {np.abs(lo - hi).max():.3f}")
 if not ok or "-v" in sys.argv:
     print("   v4 box", lo.round(3), "\n   sc box", hi.round(3)); last = -9

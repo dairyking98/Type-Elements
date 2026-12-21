@@ -101,7 +101,11 @@ def core(b, cm, top, taper_top, bottom, chamfer_top=True):
     b.poly([["-web_w/2", "web_z + web_w/2"], ["web_w/2", "web_z + web_w/2"],
             ["web_w/2", "web_z + web_l - web_w/2"], ["-web_w/2", "web_z + web_l - web_w/2"]])
     b.circle(["0", "web_z + web_w/2"], "web_w"); b.circle(["0", "web_z + web_l - web_w/2"], "web_w")
-    b.end(); b.extrude("Core web", "5 mm"); b.ring("Core web", cm.Core_Web_Qty, "Core webs")
+    b.end(); b.extrude("Core web", "5 mm")
+    if getattr(cm, "Roof_Vault", 0) and cm.Roof_Vault > 0:   # v4 lines them up with speed holes, off the roof webs' feet
+        q = cm.Speed_Hole_Qty; at = {int(np.floor(n * q / cm.Core_Web_Qty + .5)) % q for n in range(cm.Core_Web_Qty)}
+        b.ring("Core web", q, "Core webs", skip=[k + 1 for k in range(q) if k not in at])
+    else: b.ring("Core web", cm.Core_Web_Qty, "Core webs")
 
 def grooves(b, cm, top, bottom):
     """45-deg helical grooves in the bore, alternating hand. Last: they are the slowest cut."""

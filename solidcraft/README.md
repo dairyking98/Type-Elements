@@ -14,6 +14,10 @@ Open `build/<machine>.sc` in SolidCraft and change the named parameters. An edit
 - Machines: Blickensderfer, Postal, Selectric I/II, III, Composer, Mignon, Helios Klimax, Bennett, Hammond, Hammond Split (left and right half).
   Slugs, gauges and resin supports are not modelled (Leonard 2026-12-20: just elements).
 
+- Vaulted roof (`roof_vault_deg` in a Blick or Postal config): `gen.py blickensderfer <config.yaml>` models it too. The default config has it
+  off, so `build.sh` does not make it; `build/blickensderfer_vaulted.sc` is the Steile Zierschrift one. Parameters: `vault_a` (domes), `web_a`
+  (web arches, 2 deg less), `roof_fillet`, `web_tip`.
+
 Known limits
 - Counts (columns, holes, webs, teeth), and Hammond Split's web angles, are fixed numbers in the design: change them in the config and rebuild.
 - Not modelled, the builder stops: banded wheel style, Blick's early slot drive pin, Hammond's grooved shuttle, a stepped Selectric boss,
