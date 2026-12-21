@@ -138,6 +138,7 @@ def configure(config_path):
     g["Test_String_Custom"] = tt.get("text", "")
 
     _configured = True
+    g["Logo_Draft"] = glyph_poc.logo_draft(cfg)      # logo/label V-cut angle, 0 = straight walls
     wing_slug._receive_config(g, "vogue_slug")
 
 

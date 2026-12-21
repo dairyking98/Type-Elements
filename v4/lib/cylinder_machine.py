@@ -43,7 +43,7 @@ import time
 import numpy as np
 import trimesh
 
-from glyph_poc import build_glyph, build_flat_text, get_glyph_contours_and_advance, em_to_mm_scale, load_font_face, EmptyGlyph
+from glyph_poc import build_glyph, build_flat_text, v_cut_flat, get_glyph_contours_and_advance, em_to_mm_scale, load_font_face, EmptyGlyph
 import scad_primitives as sp
 import resin_support
 import char_overrides
@@ -794,6 +794,28 @@ def CoreEllipses():
     return sp.union_all(parts)
 
 
+def _logo_cells(flatness_tolerance_mm):
+    """Where each Logo_Text character sits along the ring, in units of
+    Logo_Text_Spacing (the AVERAGE step per character), centred on 0. Each
+    character gets a share of the ring in proportion to its advance, so a
+    proportional font is spaced like normal type and a monospaced one keeps
+    the plain equal steps. Returns (centers, advances_mm, monospaced)."""
+    n_chars = len(Logo_Text)
+    if not n_chars:
+        return [], [], True
+    scale = em_to_mm_scale(Logo_Text_Size, load_font_face(LOGO_FONT_PATH).units_per_EM)
+    adv = [get_glyph_contours_and_advance(ch, flatness_tolerance_mm, scale, font_path=LOGO_FONT_PATH)[1]
+           for ch in Logo_Text]
+    if min(adv) <= 0 or max(adv) - min(adv) < 0.01 * max(adv):
+        return [n - (n_chars - 1) / 2 for n in range(n_chars)], adv, True
+    mean = sum(adv) / n_chars
+    centers, cursor = [], -n_chars / 2
+    for a in adv:
+        centers.append(cursor + a / mean / 2)
+        cursor += a / mean
+    return centers, adv, False
+
+
 def LogoText(flatness_tolerance_mm=0.005):
     """LogoText(): each character gets its own angular position, sitting
     flat on the XY plane (extruded along Z, not wrapped radially like
@@ -811,7 +833,7 @@ def LogoText(flatness_tolerance_mm=0.005):
     each get centered on a different Y, breaking a common baseline across
     the ring. Baseline alignment is the standard convention for setting
     multi-character text for exactly this reason."""
-    n_chars = len(Logo_Text)
+    centers, advances, monospaced = _logo_cells(flatness_tolerance_mm)
     parts = []
     for n, ch in enumerate(Logo_Text):
         if ch == " ":
@@ -821,10 +843,13 @@ def LogoText(flatness_tolerance_mm=0.005):
                                     font_path=LOGO_FONT_PATH)
         except EmptyGlyph:
             continue                     # not in the logo font - warned after the build
-        center_x = (mesh.bounds[0][0] + mesh.bounds[1][0]) / 2.0
+        # the top face is 0.3 above the engraving's floor (z=0 here, placed at Element_Height - 0.3)
+        mesh = v_cut_flat(mesh, 0.3, globals().get("Logo_Draft", 0.0))
+        # monospaced: ink centred in its cell; proportional: the font's own side bearings
+        center_x = (mesh.bounds[0][0] + mesh.bounds[1][0]) / 2.0 if monospaced else advances[n] / 2.0
         mesh.apply_translation([-center_x, 0, 0])
 
-        angle_n = Logo_Position_Offset - 90 + Logo_Text_Spacing * n - (n_chars - 1) * Logo_Text_Spacing / 2
+        angle_n = Logo_Position_Offset - 90 + Logo_Text_Spacing * centers[n]
         placed = sp.scad_transform(mesh, ("rotate", [0, 0, Logo_Text_Offset]))
         placed = sp.translate(placed, [0, Logo_Radius, Element_Height - 0.3])
         placed = sp.rotate_z(placed, angle_n)
@@ -832,7 +857,7 @@ def LogoText(flatness_tolerance_mm=0.005):
     return sp.union_all(parts)
 
 
-def build_text_string(text, size, font_path, depth, flatness_tolerance_mm=0.005):
+def build_text_string(text, size, font_path, depth, flatness_tolerance_mm=0.005, surface_z=None, draft_deg=0.0):
     """Whole-string flat text, e.g. v2's text(text=<whole string>,
     halign="center", valign="center") called directly on a multi-character
     string rather than a ring of individually angle-placed characters
@@ -858,6 +883,8 @@ def build_text_string(text, size, font_path, depth, flatness_tolerance_mm=0.005)
         if ch != " ":
             try:
                 mesh = build_flat_text(ch, flatness_tolerance_mm, depth, font_size_mm=size, font_path=font_path)
+                if surface_z is not None:    # engraving: the face is surface_z above the floor (z=0)
+                    mesh = v_cut_flat(mesh, surface_z, draft_deg)
                 parts.append(sp.translate(mesh, [cursor, 0, 0]))
             except EmptyGlyph:
                 pass                         # not in the font - warned after the build

@@ -48,6 +48,8 @@ font:
   size_mm: 3.0                    # was 2.95: Type_Size
 
 label:
+  logo_engraving: tapered     # tapered (V-cut: exact at the surface, walls close in) or straight
+  logo_draft_deg: 45.0        # V-cut wall angle per wall from vertical; bigger = wider, shallower
   # Logo (v2:169-180) - engraved surface label, read directly (never
   # struck) - same convention as every other machine's Logo/Label text.
   font_path: "/home/chaule/projects/typewriters/Type-Elements/v5/browser/fonts/OCRA-TE.ttf"

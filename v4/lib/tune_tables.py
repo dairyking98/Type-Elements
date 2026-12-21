@@ -170,6 +170,10 @@ LOGO_FIELDS_BLICKPOSTAL = [
     ("text_offset_deg", ["logo", "text_offset_deg"], float, "Logo text offset (deg)", ""),
     ("outer_inset_mm", ["logo", "outer_inset_mm"], float, "Logo inset from outer radius (mm)",
      "Placement radius = outer radius - this."),
+    ("logo_engraving", ["logo", "logo_engraving"], str, "Logo engraving",
+     "Straight: vertical walls. Tapered: a V-cut, exact at the surface, walls closing in (angle = Logo taper)."),
+    ("logo_draft_deg", ["logo", "logo_draft_deg"], float, "Logo taper (deg)",
+     "V-cut wall angle per wall from vertical; bigger = wider, shallower."),
 ]
 
 # Per-slot draft clipping - offered only for the machines that actually
@@ -283,6 +287,12 @@ LOGO_FIELDS_MIGNON = [
      "Draft-cone taper for BOTH Logo and Label text (not a v2 option) - "
      "uses the same draft_angle_deg/minkowski_fn as "
      "struck characters. Off: plain flat extrude (fast)."),
+    ("logo_relief", ["logo", "logo_relief"], str, "Logo & label style",
+     "Engraved: cut into the chamfer. Raised: standing on it (v2's own)."),
+    ("logo_engraving", ["logo", "logo_engraving"], str, "Logo / label engraving",
+     "Straight: vertical walls. Tapered: a V-cut, exact at the surface, walls closing in (angle = Logo / label taper)."),
+    ("logo_draft_deg", ["logo", "logo_draft_deg"], float, "Logo / label taper (deg)",
+     "V-cut wall angle per wall from vertical; bigger = wider, shallower."),
 ]
 
 # Label: not a v2 concept - a second engraved-text feature, own tab, same
@@ -441,6 +451,10 @@ LABEL_FIELDS_BENNETT = [
      "World-X distance of label1b's text from the shaft center. Independent of label1a/label2 - see LabelText()'s docstring."),
     ("label2_radial_mm", ["label", "label2_radial_mm"], float, "Label 2 radial distance (mm)",
      "World-X distance of label2's text from the shaft center (negative = opposite side from label1a/1b)."),
+    ("logo_engraving", ["label", "logo_engraving"], str, "Logo / label engraving",
+     "Straight: vertical walls. Tapered: a V-cut, exact at the surface, walls closing in (angle = Logo / label taper)."),
+    ("logo_draft_deg", ["label", "logo_draft_deg"], float, "Logo / label taper (deg)",
+     "V-cut wall angle per wall from vertical; bigger = wider, shallower."),
 ]
 
 QUALITY_FIELDS_BENNETT = [
@@ -569,6 +583,10 @@ LOGO_FIELDS_HELIOS = [
      "v4-only knob - see lib/svg_import.py's module docstring for why this isn't a port of v1's own SVG_Scale."),
     ("logo_depth_mm", ["logo", "logo_depth_mm"], float, "Logo engraving depth (mm)", "v1 Element_Label_Depth."),
     ("x_offset_mm", ["logo", "x_offset_mm"], float, "Logo X offset (mm)", "v1's fixed translate([x_offset,0,...])."),
+    ("logo_engraving", ["logo", "logo_engraving"], str, "Logo / label engraving",
+     "Straight: vertical walls. Tapered: a V-cut, exact at the surface, walls closing in (angle = Logo / label taper)."),
+    ("logo_draft_deg", ["logo", "logo_draft_deg"], float, "Logo / label taper (deg)",
+     "V-cut wall angle per wall from vertical; bigger = wider, shallower."),
 ]
 
 ELEMENT_FIELDS_HELIOS = [
@@ -620,6 +638,8 @@ ELEMENT_FIELDS_HELIOS = [
 # LAYOUT_PICKER_HELP is one - a new dropdown field should mean one entry
 # here, not another branch (see CLAUDE.md's "Pick one convention").
 SELECT_FIELD_OPTIONS = {
+    "logo_relief": [("Engraved", "engraved"), ("Raised", "raised")],
+    "logo_engraving": [("Tapered", "tapered"), ("Straight", "straight")],
     "label_engraving": [("Tapered", "tapered"), ("Straight", "straight")],
     "mode": [("center", "center"), ("left", "left")],
     "drive_pin_style": [("Later (rectangular pin)", "0"), ("Early (radial slot)", "1")],
@@ -690,6 +710,10 @@ LABEL_FIELDS_HAMMOND = [
     ("label2", ["label", "label2"], str, "Label 2", "Shuttle_Label2 - e.g. a year."),
     ("label_size_mm", ["label", "label_size_mm"], float, "Label text size (mm)", ""),
     ("depth_mm", ["label", "depth_mm"], float, "Label depth (mm)", "Shuttle_Label_Depth."),
+    ("logo_engraving", ["label", "logo_engraving"], str, "Logo / label engraving",
+     "Straight: vertical walls. Tapered: a V-cut, exact at the surface, walls closing in (angle = Logo / label taper)."),
+    ("logo_draft_deg", ["label", "logo_draft_deg"], float, "Logo / label taper (deg)",
+     "V-cut wall angle per wall from vertical; bigger = wider, shallower."),
 ]
 
 # lib/hammond_legend.py's flat 2D SVG reference card (see its module
@@ -903,6 +927,10 @@ LABEL_FIELDS_HAMMOND_SPLIT = [
     ("radial_offset_mm", ["label", "radial_offset_mm"], float, "Radial offset (mm)",
      "Logo_Radial_Offset - distance from the hub axis both label lines are center-anchored on, "
      "along the first inner spoke's own centerline."),
+    ("logo_engraving", ["label", "logo_engraving"], str, "Logo / label engraving",
+     "Straight: vertical walls. Tapered: a V-cut, exact at the surface, walls closing in (angle = Logo / label taper)."),
+    ("logo_draft_deg", ["label", "logo_draft_deg"], float, "Logo / label taper (deg)",
+     "V-cut wall angle per wall from vertical; bigger = wider, shallower."),
 ]
 
 QUALITY_FIELDS_HAMMOND_SPLIT = [
@@ -1030,6 +1058,10 @@ LABEL_FIELDS_SELECTRIC = [
     ("font_label_offset", ["label", "font_label_offset"], float, "Typeface label vertical offset (mm)", ""),
     ("del_base_from_centre", ["label", "del_base_from_centre"], float, "Arrow distance from center (mm)", ""),
     ("del_depth", ["label", "del_depth"], float, "Label/arrow deboss depth (mm)", ""),
+    ("logo_engraving", ["label", "logo_engraving"], str, "Logo / label engraving",
+     "Straight: vertical walls. Tapered: a V-cut, exact at the surface, walls closing in (angle = Logo / label taper)."),
+    ("logo_draft_deg", ["label", "logo_draft_deg"], float, "Logo / label taper (deg)",
+     "V-cut wall angle per wall from vertical; bigger = wider, shallower."),
 ]
 
 QUALITY_FIELDS_SELECTRIC = [
@@ -1145,6 +1177,10 @@ LABEL_FIELDS_SLUG = [
     ("text", ["label", "text"], str, "Copyright text", ""),
     ("font_path", ["label", "font_path"], str, "Copyright font path", ""),
     ("label_depth_mm", ["label", "label_depth_mm"], float, "Copyright engraving depth (mm)", ""),
+    ("logo_engraving", ["label", "logo_engraving"], str, "Logo / label engraving",
+     "Straight: vertical walls. Tapered: a V-cut, exact at the surface, walls closing in (angle = Logo / label taper)."),
+    ("logo_draft_deg", ["label", "logo_draft_deg"], float, "Logo / label taper (deg)",
+     "V-cut wall angle per wall from vertical; bigger = wider, shallower."),
 ]
 
 ELEMENT_FIELDS_WING_SLUG = [

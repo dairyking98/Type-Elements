@@ -36,6 +36,8 @@ font:
 # position_offset_deg/outer_inset_mm - see lib/bennett.py's
 # _build_text_string()/LabelText() docstrings for the placement chain).
 label:
+  logo_engraving: tapered     # tapered (V-cut: exact at the surface, walls close in) or straight
+  logo_draft_deg: 45.0        # V-cut wall angle per wall from vertical; bigger = wider, shallower
   # v2's real value is "Courier New:style=bold", not a file path/not
   # installed here - nearest real bold monospace-ish file on disk.
   font_path: "/home/chaule/projects/typewriters/Type-Elements/v5/browser/fonts/OCRA-TE.ttf"

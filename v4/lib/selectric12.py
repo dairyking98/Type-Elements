@@ -185,6 +185,7 @@ def configure(config_path):
     g["LONGITUDE_LATITUDE"] = longitude_latitude(cases_lower, hemisphere_map)
 
     _configured = True
+    g["Logo_Draft"] = glyph_poc.logo_draft(cfg)      # logo/label V-cut angle, 0 = straight walls
     spherical_machine._receive_config(g, "selectric12")
 
 

@@ -38,3 +38,11 @@ John Sauter's **public-domain** OCR-A (https://sourceforge.net/projects/ocr-a-fo
 Debian's `fonts-ocr-a`), rescaled so a given size gives the same cap height and
 character spacing as OCR-A II. Whenever a config names `OCR-A II Regular.ttf`,
 the browser engine uses this font instead.
+
+## Routed Gothic.ttf
+
+Logo and label lettering: one round-ended stroke of constant width, in the
+style of engraved control-panel lettering, so a V-cut engraving is equally deep
+everywhere, and its © matches the letters. Copyright (c) 2017 Darren Embry
+(http://webonastick.com/), with Reserved Font Name Routed Gothic. SIL Open Font
+License 1.1 (full text inside the font file's name table). Unmodified.

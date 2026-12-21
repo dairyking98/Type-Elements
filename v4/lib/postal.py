@@ -238,6 +238,7 @@ def configure(config_path):
     g["Bottom_Sloped_Space_Floor_Z"] = -g["z"]
 
     _configured = True
+    g["Logo_Draft"] = glyph_poc.logo_draft(cfg)      # logo/label V-cut angle, 0 = straight walls
     cylinder_machine._receive_config(g, "postal")
 
 

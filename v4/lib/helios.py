@@ -295,6 +295,7 @@ def configure(config_path):
     g["Calibration_Interval"] = calibration.get("interval", 0.1)
 
     _configured = True
+    g["Logo_Draft"] = glyph_poc.logo_draft(cfg)      # logo/label V-cut angle, 0 = straight walls
     cylinder_machine._receive_config(g, "helios")
 
 
@@ -446,6 +447,7 @@ def Logo():
     flat = svg_import.build_svg_logo_mesh_2d(
         [Logo_Svg_File], DEFAULT_FLATNESS_TOLERANCE_MM, Logo_Scale_Mm_Per_Unit)
     prism = trimesh.creation.extrude_triangulation(flat.vertices[:, :2], flat.faces, Logo_Depth_Mm + z)
+    prism = glyph_poc.v_cut_flat(prism, Logo_Depth_Mm, Logo_Draft)
     return sp.scad_transform(
         prism,
         ("translate", [Logo_X_Offset_Mm, 0, Element_Height - Logo_Depth_Mm]),

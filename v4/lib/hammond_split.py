@@ -181,6 +181,7 @@ def configure(config_path):
 
     label = cfg["label"]
     g["LOGO_FONT_PATH"] = label["font_path"]
+    g["Logo_Draft"] = glyph_poc.logo_draft(cfg)      # logo/label V-cut angle, 0 = straight walls
     g["Logo_Text_1"] = label["label1"]
     g["Logo_Text_2"] = label["label2"]
     g["Logo_Size"] = label["label_size_mm"]
@@ -711,8 +712,10 @@ def Logo(side):
     angle/z_rot2 side switches above), so nothing else flips this offset
     for it automatically."""
     depth = Logo_Depth * 2.0
-    line1 = cylinder_machine.build_text_string(Logo_Text_1, Logo_Size, LOGO_FONT_PATH, depth)
-    line2 = cylinder_machine.build_text_string(Logo_Text_2, Logo_Size, LOGO_FONT_PATH, depth)
+    line1 = cylinder_machine.build_text_string(Logo_Text_1, Logo_Size, LOGO_FONT_PATH, depth,
+                                               surface_z=depth, draft_deg=Logo_Draft)
+    line2 = cylinder_machine.build_text_string(Logo_Text_2, Logo_Size, LOGO_FONT_PATH, depth,
+                                               surface_z=depth, draft_deg=Logo_Draft)
     line2 = sp.translate(line2, [0, -2.0, 0])
     combined = sp.union_all([line1, line2])
     combined = sp.translate(combined, [0, 0, -depth / 2.0])  # linear_extrude(...,center=true)

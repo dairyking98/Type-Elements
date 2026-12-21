@@ -408,6 +408,7 @@ def configure(config_path):
     g["Taper_Outset_Y"] = np.sin(np.radians(half_ang_deg + g["z"])) * (R + g["Shuttle_Taper_Step"])
 
     _configured = True
+    g["Logo_Draft"] = glyph_poc.logo_draft(cfg)      # logo/label V-cut angle, 0 = straight walls
     cylinder_machine._receive_config(g, "hammond")
 
 
@@ -874,7 +875,8 @@ def Label():
     - matching cylinder_machine.build_text_string()'s own baseline
     convention exactly, no approximation needed here)."""
     depth = 2.0
-    right = cylinder_machine.build_text_string(Shuttle_Label1, Shuttle_Label_Size, LABEL_FONT_PATH, depth)
+    right = cylinder_machine.build_text_string(Shuttle_Label1, Shuttle_Label_Size, LABEL_FONT_PATH, depth,
+                                               surface_z=Shuttle_Label_Depth, draft_deg=Logo_Draft)
     right = sp.scad_transform(
         right,
         ("rotate", [0, 0, Angle_Pitch * 0.25]),
@@ -882,7 +884,8 @@ def Label():
                         (Shuttle_Height - Shuttle_Height_Offset) / 2.0]),
         ("rotate", [0, 90, 0]),
     )
-    left = cylinder_machine.build_text_string(Shuttle_Label2, Shuttle_Label_Size, LABEL_FONT_PATH, depth)
+    left = cylinder_machine.build_text_string(Shuttle_Label2, Shuttle_Label_Size, LABEL_FONT_PATH, depth,
+                                               surface_z=Shuttle_Label_Depth, draft_deg=Logo_Draft)
     left = sp.scad_transform(
         left,
         ("rotate", [0, 0, -Angle_Pitch + Angle_Pitch * 0.25]),

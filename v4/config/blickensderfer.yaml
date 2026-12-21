@@ -19,10 +19,10 @@ font:
   size_mm: 3.0
 
 logo:
-  font_path: "/home/chaule/projects/typewriters/Type-Elements/v5/browser/fonts/OCRA-TE.ttf"
-  text: "Leonard Chau 2026"
-  text_size_mm: 2.5
-  text_spacing: 7.0
+  font_path: "/home/chaule/projects/typewriters/Type-Elements/v5/browser/fonts/Routed Gothic.ttf"
+  text: "© Leonard Chau 2026"
+  text_size_mm: 2.26
+  text_spacing: 6.3
   position_offset_deg: 180.0
   text_offset_deg: 180.0
   # placement radius = outer radius (element_diameter/2) - this. Real v2
@@ -32,6 +32,8 @@ logo:
   # - not an issue at this text/spacing, but re-check if either changes.
   # 0.4 = the previous radial_offset_mm 1.6, re-expressed.
   outer_inset_mm: 0.4
+  logo_engraving: tapered     # tapered (V-cut: exact at the surface, walls close in) or straight
+  logo_draft_deg: 45.0        # V-cut wall angle per wall from vertical; bigger = wider, shallower
 
 element:
   element_diameter: 34.0

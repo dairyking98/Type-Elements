@@ -444,7 +444,7 @@ def Labels():
     whose own name contains a glyph that font can't cleanly triangulate
     (confirmed: PxPlus IBM MDA's 'u', in "Plus") would otherwise hard-crash
     every build via this unconditional label text, not just Type Test."""
-    from glyph_poc import build_flat_text, EmptyGlyph
+    from glyph_poc import build_flat_text, v_cut_flat, EmptyGlyph
     parts = []
     if Labels_Show_Number:
         no_font = Label_No_Font_Override or FONT_PATH
@@ -458,7 +458,8 @@ def Labels():
         for ch in Label_No:
             try:
                 _, adv = get_glyph_contours_and_advance(ch, DEFAULT_FLATNESS_TOLERANCE_MM, scale, font_path=no_font)
-                m = build_flat_text(ch, DEFAULT_FLATNESS_TOLERANCE_MM, 0.01, font_size_mm=No_Label_Size, font_path=no_font)
+                m = build_flat_text(ch, DEFAULT_FLATNESS_TOLERANCE_MM, Del_Depth + 0.01, font_size_mm=No_Label_Size, font_path=no_font)
+                m = v_cut_flat(m, Del_Depth, Logo_Draft)
             except Exception as e:
                 print(f"Labels: skipping {ch!r} in number label ({e})", flush=True)
                 continue
@@ -473,14 +474,34 @@ def Labels():
     cursor = 0.0
     label_parts = []
     face = load_font_face(label_font)
-    scale = em_to_mm_scale(Font_Label_Size, face.units_per_EM)
+    size = Font_Label_Size
+    scale = em_to_mm_scale(size, face.units_per_EM)
+    # a long font name would run off the round flat top: shrink it to the chord
+    # left at the line's outer side (FontName() puts the baseline 8.5 out)
+    width = 0.0
     for ch in label_text:
         if ch == " ":
-            cursor += Font_Label_Size * 0.3
+            width += size * 0.3
+            continue
+        try:
+            width += get_glyph_contours_and_advance(ch, DEFAULT_FLATNESS_TOLERANCE_MM, scale, font_path=label_font)[1]
+        except Exception:
+            pass                             # reported by the loop below
+    reach = abs(8.5 - 0.6 - Font_Label_Offset) + 0.25 * size      # descenders point outward
+    room = 2.0 * np.sqrt(max(Top_Flat_R ** 2 - reach ** 2, 0.0)) - 1.0
+    if 0 < room < width:
+        size *= room / width
+        scale = em_to_mm_scale(size, face.units_per_EM)
+        print(f"Labels: typeface label {label_text!r} is {width:.1f} mm long, {room:.1f} fits - "
+              f"size {Font_Label_Size:g} -> {size:.2f} mm", flush=True)
+    for ch in label_text:
+        if ch == " ":
+            cursor += size * 0.3
             continue
         try:
             _, adv = get_glyph_contours_and_advance(ch, DEFAULT_FLATNESS_TOLERANCE_MM, scale, font_path=label_font)
-            m = build_flat_text(ch, DEFAULT_FLATNESS_TOLERANCE_MM, 0.01, font_size_mm=Font_Label_Size, font_path=label_font)
+            m = build_flat_text(ch, DEFAULT_FLATNESS_TOLERANCE_MM, Del_Depth + 0.01, font_size_mm=size, font_path=label_font)
+            m = v_cut_flat(m, Del_Depth, Logo_Draft)
         except Exception as e:
             print(f"Labels: skipping {ch!r} in typeface label ({e})", flush=True)
             continue
@@ -493,10 +514,11 @@ def Labels():
 
 
 def FontName():
-    """FontName() (v2/ibm.scad:973-981) - embosses Labels() onto the top
-    face."""
+    """FontName() (v2/ibm.scad:973-981) - cuts Labels() into the top face,
+    Del_Depth deep (v2: linear_extrude(Del_Depth+0.01)). Until 2026-12-20
+    this was a 0.01 mm sliver Del_Depth below the face: sealed inside the
+    ball, so the label never showed."""
     labels = Labels()
-    labels = sp.translate(labels, [0, 0, 0.01])  # lift the flat text off z=0 before positioning
     return sp.scad_transform(
         labels,
         ("translate", [-8.5, 0, Top_Flat_To_Center - Del_Depth]),

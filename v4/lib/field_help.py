@@ -41,6 +41,12 @@ FIELD_TEXT = {
                     'help': 'How deep the numbers go into the slot floor. The build warns if this leaves less than 0.35 mm of wall to the pocket bore.'},
  'label_roof_numbers': {'label': 'Roof the numbers',
                         'help': 'Also peak every flat top inside the digits at 45 degrees. The numbers run up the gauge, so a digit\'s long strokes are the flat tops, and their roofs (up to 1.2 mm tall) run into the next digit: no overhang at all, but hard to read. The flat tops are narrow and held on both sides, which a resin printer bridges, so this is off by default.'},
+ 'logo_engraving': {'label': 'Logo / label engraving',
+                    'help': 'How the logo and label text is cut in. Straight: vertical walls, flat bottom. Tapered: a V-cut, like an engraving bit: exact at the surface, the walls close in as the cut goes down.'},
+ 'logo_draft_deg': {'label': 'Logo / label taper (deg)',
+                    'help': 'Wall angle of the V-cut, per wall from vertical (45 = a 90 degree V-bit). Bigger = wider, shallower V.'},
+ 'logo_relief': {'label': 'Logo & label style',
+                 'help': 'Engraved: the logo and label are cut into the sloped top edge, as deep as Logo extrusion depth. Raised: they stand on it, as on the original design.'},
  'label_engraving': {'label': 'Label engraving',
                      'help': 'How the numbers on the gauge are cut. Straight: vertical walls, flat bottom. Tapered: a V-cut, like an engraving bit: exact at the surface, the walls close in as the cut goes down and meet in a point (thin strokes) or stop at the bottom (wide ones). Nothing is undercut.'},
  'label_draft_deg': {'label': 'Label taper (deg)',
@@ -901,7 +907,8 @@ FIELD_TEXT = {
  'text_size_mm': {'label': 'Logo text size (mm)',
                   'help': 'Size of the engraved logo characters. Larger = bigger text.'},
  'text_spacing': {'label': 'Logo letter spacing (deg)',
-                  'help': 'Angle between neighboring logo characters around the top face. Larger = more spread out.'},
+                  'help': 'Average angle per logo character around the top face (wide letters get more, narrow ones less). '
+                          'Larger = more spread out.'},
  'tip_h': {'label': 'Tip length (mm)',
            'help': 'Length of the tapered tip between the support rod and its contact point.'},
  'tip_in': {'label': 'Tip inset (mm)',
@@ -1172,8 +1179,8 @@ FIELD_TEXT_BY_FAMILY = {
                       'help': 'Height of the logo characters. Keep it small enough that the text fits on the narrow '
                               'chamfer.'},
      'text_spacing': {'label': 'Logo character spacing (deg)',
-                      'help': 'Angle between neighbouring logo characters around the ring. Larger spreads the text further '
-                              'around the element.'},
+                      'help': 'Average angle per logo character around the ring (wide letters get more, narrow ones less). '
+                              'Larger spreads the text further around the element.'},
      'tip_l': {'label': 'Tip length (mm)', 'help': 'Length of the tapered tip at the top of each rod.'},
      'tip_od': {'label': 'Tip diameter (mm)',
                 'help': "Thickness of each rod's tip where it touches the element. Smaller leaves a smaller mark but holds "

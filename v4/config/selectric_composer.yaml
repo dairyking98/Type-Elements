@@ -100,6 +100,8 @@ layout:
   modify_glyphs: false
 
 label:
+  logo_engraving: tapered     # tapered (V-cut: exact at the surface, walls close in) or straight
+  logo_draft_deg: 45.0        # V-cut wall angle per wall from vertical; bigger = wider, shallower
   enabled: true
   arrow_enabled: true
   show_number: false            # v2: `if (Render_Mode!=0)` (ibm.scad:988) - FALSE for Composer (Render_Mode==0)

@@ -106,6 +106,8 @@ def configure(config_path):
     # Mink_On preview flag). One checkbox covers both Logo and Label - see
     # _render_engraved_text()'s docstring.
     g["Minkowski_Text"] = logo.get("minkowski_text", False)
+    # logo AND label: cut into the chamfer (default) or raised on it (v2's own)
+    g["Text_Engraved"] = str(logo.get("logo_relief", "engraved")).lower() != "raised"
 
     # Label: NOT a v2 concept (v2/mignon.scad has exactly one engraved-text
     # feature, Cylinder_Label, which is what Logo_* above already is - see
@@ -271,6 +273,7 @@ def configure(config_path):
     g["Calibration_Interval"] = calibration.get("interval", 0.1)
 
     _configured = True
+    g["Logo_Draft"] = glyph_poc.logo_draft(cfg)      # logo/label V-cut angle, 0 = straight walls
     cylinder_machine._receive_config(g, "mignon")
 
 
@@ -361,19 +364,22 @@ def _render_engraved_text(text, text_size, text_spacing, position_offset, height
     build_flat_text_drafted() instead of a plain flat extrude - the SAME
     mechanism/DEFAULT_DRAFT_ANGLE_DEG struck characters use, not v2's
     separate small-sphere rounding."""
+    engraved = Text_Engraved                 # logo.logo_relief: cut into the chamfer, or raised on it
     n_chars = len(text)
     parts = []
     for n, ch in enumerate(text):
         if ch == " ":
             continue
         try:
-            if Minkowski_Text:
+            if Minkowski_Text and not engraved:
                 mesh = build_flat_text_drafted(ch, flatness_tolerance_mm, text_depth, font_size_mm=text_size,
                                                 font_path=font_path, draft_angle_deg=DEFAULT_DRAFT_ANGLE_DEG,
                                                 cone_segments=DEFAULT_CONE_SEGMENTS)
             else:
-                mesh = build_flat_text(ch, flatness_tolerance_mm, text_depth, font_size_mm=text_size,
-                                        font_path=font_path)
+                mesh = build_flat_text(ch, flatness_tolerance_mm, text_depth + (1.0 if engraved else 0.0),
+                                        font_size_mm=text_size, font_path=font_path)
+                if engraved:                 # floor at z=0, the chamfer's face text_depth above it
+                    mesh = glyph_poc.v_cut_flat(mesh, text_depth, Logo_Draft)
         except glyph_poc.EmptyGlyph:
             continue                     # not in the font - warned after the build
         center_x = (mesh.bounds[0][0] + mesh.bounds[1][0]) / 2.0
@@ -385,7 +391,7 @@ def _render_engraved_text(text, text_size, text_spacing, position_offset, height
             ("translate", [Cylinder_Top_Diameter / 2 + Cylinder_Top_Chamfer, 0,
                             Element_Height - Cylinder_Top_Height_Offset]),
             ("rotate", [45, 0, 90]),
-            ("translate", [0, height_offset, -0.05]),
+            ("translate", [0, height_offset, -text_depth if engraved else -0.05]),
         )
         parts.append(placed)
     return sp.union_all(parts)
@@ -474,7 +480,8 @@ def Additive(flatness_tolerance_mm=None, pre_minkowski_char_height_mm=None, alig
                               sections=Surface_Fn)
     inner = sp.union_all([text_ring, body])
     cleaned = inner.difference(MinkCleanup(), engine="manifold")
-    return sp.union_all([cleaned, ElementChamfer(), ElementLogo(), ElementLabel()]), char_parts
+    raised = [] if Text_Engraved else [ElementLogo(), ElementLabel()]
+    return sp.union_all([cleaned, ElementChamfer(), *raised]), char_parts
 
 
 def Subtractive(render_core_groove=None):
@@ -482,7 +489,8 @@ def Subtractive(render_core_groove=None):
     # signature/generate.py's uniform build_fn(...) call) but unused -
     # Mignon has no core grooves at all (no core_shaft.scad family, see
     # the module docstring).
-    return sp.union_all([CenterShaft(), HollowBody(), AlignmentPin()])
+    engraved = [t for t in (ElementLogo(), ElementLabel()) if len(t.faces)] if Text_Engraved else []
+    return sp.union_all([CenterShaft(), HollowBody(), AlignmentPin(), *engraved])
 
 
 def FullElement(flatness_tolerance_mm=None, pre_minkowski_char_height_mm=None, render_core_groove=None, align_kwargs=None,
@@ -530,7 +538,8 @@ def CalibrationAdditive(test_char=None, vary_baseline=None, vary_cutout=None, st
                               sections=Surface_Fn)
     inner = sp.union_all([text_ring, body])
     cleaned = inner.difference(MinkCleanup(), engine="manifold")
-    return sp.union_all([cleaned, ElementChamfer(), ElementLogo(), ElementLabel()]), mapping_lines
+    raised = [] if Text_Engraved else [ElementLogo(), ElementLabel()]
+    return sp.union_all([cleaned, ElementChamfer(), *raised]), mapping_lines
 
 
 def CalibrationElement(test_char=None, vary_baseline=None, vary_cutout=None, start=None, interval=None,

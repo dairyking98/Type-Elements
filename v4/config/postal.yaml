@@ -42,6 +42,8 @@ logo:
   # value: postal.scad:203 translate([0, Logo_Radius+1.5, ...]) with
   # Logo_Radius = outer radius - 2.0, i.e. an inset of 0.5.
   outer_inset_mm: 0.5
+  logo_engraving: tapered     # tapered (V-cut: exact at the surface, walls close in) or straight
+  logo_draft_deg: 45.0        # V-cut wall angle per wall from vertical; bigger = wider, shallower
 
 element:
   element_diameter: 32.8

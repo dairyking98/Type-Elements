@@ -341,6 +341,7 @@ def configure(config_path):
     g["Calibration_Interval"] = calibration.get("interval", 0.05)
 
     _configured = True
+    g["Logo_Draft"] = glyph_poc.logo_draft(cfg)      # logo/label V-cut angle, 0 = straight walls
     cylinder_machine._receive_config(g, "bennett")
 
 
@@ -488,17 +489,20 @@ def LabelText(flatness_tolerance_mm=0.005):
     shared module)."""
     z_offset = Bottom_Countersink_Depth + Shuttle_Label_Depth
     label1b = sp.scad_transform(
-        cylinder_machine.build_text_string(Shuttle_Label1b, Shuttle_Label_Size, LABEL_FONT_PATH, 2.0, flatness_tolerance_mm),
+        cylinder_machine.build_text_string(Shuttle_Label1b, Shuttle_Label_Size, LABEL_FONT_PATH, 2.0, flatness_tolerance_mm,
+                                           surface_z=Shuttle_Label_Depth, draft_deg=Logo_Draft),
         ("translate", [Shuttle_Label1b_Radial, 0, z_offset]),
         ("rotate", [180, 0, 90]),
     )
     label1a = sp.scad_transform(
-        cylinder_machine.build_text_string(Shuttle_Label1a, Shuttle_Label_Size, LABEL_FONT_PATH, 2.0, flatness_tolerance_mm),
+        cylinder_machine.build_text_string(Shuttle_Label1a, Shuttle_Label_Size, LABEL_FONT_PATH, 2.0, flatness_tolerance_mm,
+                                           surface_z=Shuttle_Label_Depth, draft_deg=Logo_Draft),
         ("translate", [Shuttle_Label1a_Radial, 0, z_offset]),
         ("rotate", [180, 0, 90]),
     )
     label2 = sp.scad_transform(
-        cylinder_machine.build_text_string(Shuttle_Label2, Shuttle_Label_Size, LABEL_FONT_PATH, 2.0, flatness_tolerance_mm),
+        cylinder_machine.build_text_string(Shuttle_Label2, Shuttle_Label_Size, LABEL_FONT_PATH, 2.0, flatness_tolerance_mm,
+                                           surface_z=Shuttle_Label_Depth, draft_deg=Logo_Draft),
         ("translate", [Shuttle_Label2_Radial, 0, z_offset]),
         ("rotate", [180, 0, 90]),
     )

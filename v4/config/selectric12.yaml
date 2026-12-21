@@ -113,6 +113,8 @@ layout:
   hemisphere_map: "us"
 
 label:
+  logo_engraving: tapered     # tapered (V-cut: exact at the surface, walls close in) or straight
+  logo_draft_deg: 45.0        # V-cut wall angle per wall from vertical; bigger = wider, shallower
   enabled: true                # v2 Label (ibm.scad:369)
   arrow_enabled: true          # v2 Arrow (ibm.scad:371)
   show_number: true            # v2: `if (Render_Mode!=0)` in Labels() (ibm.scad:988) - true for Selectric I/II and III, false for Composer

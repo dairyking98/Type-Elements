@@ -1080,6 +1080,38 @@ def build_flat_text_drafted(char, flatness_tolerance_mm, depth, font_size_mm=Non
     return _from_manifold(drafted)
 
 
+def logo_draft(cfg):
+    """V-cut angle for a machine's engraved logo/label (logo_engraving /
+    logo_draft_deg, in whichever of its logo:/label: sections has them):
+    "tapered" is the default everywhere, "straight" gives 0."""
+    keys = {**(cfg.get("label") or {}), **(cfg.get("logo") or {})}
+    if str(keys.get("logo_engraving", "tapered")).lower() != "tapered":
+        return 0.0
+    return float(keys.get("logo_draft_deg", 45.0))
+
+
+def v_cut_flat(cutter, surface_z, draft_deg, cone_segments=48):
+    """Tapered walls for an engraving cut straight down into a FLAT face at
+    z=surface_z (cutter: a flat extrude from its floor at z=0 up past the
+    surface): the outline stays exact at the surface and the walls close in
+    by draft_deg each (from vertical) toward the floor, like a V bit - the
+    flat-face counterpart of cylinder_machine._taper_engraving. The material
+    around the outline, as a thin sheet at the surface, is Minkowski-summed
+    with a cone (apex up) and taken out of the straight cut. draft_deg <= 0
+    returns the cutter unchanged."""
+    if draft_deg <= 0:
+        return cutter
+    eps = 0.002
+    p = _to_manifold(cutter)
+    b = p.bounding_box()
+    grow = surface_z * np.tan(np.radians(draft_deg))
+    pad = grow + 0.1
+    sheet = Manifold.cube([b[3] - b[0] + 2 * pad, b[4] - b[1] + 2 * pad, eps]).translate(
+        [b[0] - pad, b[1] - pad, surface_z - eps]) - p
+    cone = Manifold.cylinder(surface_z, grow, 0.0, circular_segments=cone_segments).translate([0, 0, -surface_z])
+    return _from_manifold(p - sheet.minkowski_sum(cone))
+
+
 def _to_manifold(mesh):
     """Thin pass-through to scad_primitives.to_manifold() - promoted there
     once hammond_split.py became a third call site (see that function's
