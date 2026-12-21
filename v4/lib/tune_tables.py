@@ -247,6 +247,16 @@ GAUGE_FIELDS = [
      "Size of the hole diameters engraved on the pockets."),
     ("gauge_supports", ["gauge", "gauge_supports"], bool, "Built-in supports",
      "On: rods + raft built in, print as is. Off: no supports, for the slicer's auto supports (PreForm)."),
+    ("label_panel", ["gauge", "label_panel"], bool, "Label slot",
+     "Cut a slot (round ends, on its side) into the curved outer face under each number, its floor flush with the face at the label's edges, so the number is engraved an even depth."),
+    ("gauge_label_depth_mm", ["gauge", "gauge_label_depth_mm"], float, "Label depth (mm)",
+     "How deep the numbers are engraved into the slot's flat floor (Label slot on)."),
+    ("label_roof_numbers", ["gauge", "label_roof_numbers"], bool, "Roof the numbers",
+     "45 deg peaked tops on every flat top inside the digits too. No overhang at all, but the digits get hard to read."),
+    ("label_engraving", ["gauge", "label_engraving"], str, "Label engraving",
+     "Straight: vertical walls. Tapered: a V-cut, exact at the surface, walls closing in to a point (angle = Label taper)."),
+    ("label_draft_deg", ["gauge", "label_draft_deg"], float, "Label taper (deg)",
+     "V-cut wall angle per wall from vertical; bigger = wider, shallower."),
 ]
 
 # Mignon-specific tabs - see lib/mignon.py's module docstring for why
@@ -610,6 +620,7 @@ ELEMENT_FIELDS_HELIOS = [
 # LAYOUT_PICKER_HELP is one - a new dropdown field should mean one entry
 # here, not another branch (see CLAUDE.md's "Pick one convention").
 SELECT_FIELD_OPTIONS = {
+    "label_engraving": [("Tapered", "tapered"), ("Straight", "straight")],
     "mode": [("center", "center"), ("left", "left")],
     "drive_pin_style": [("Later (rectangular pin)", "0"), ("Early (radial slot)", "1")],
     "wheel_style": [("Round", "round"), ("Notched", "notched"), ("Banded", "banded")],
@@ -1786,6 +1797,11 @@ def migrate_running_config(master_config_path, config_path):
         migrated.append(f"{key}.{','.join(missing_subkeys)}")
 
     if migrated:
-        with open(config_path, "w") as f:
+        # whole file or nothing (temp + swap): a save racing this one must not tear it
+        import tempfile
+        fd, tmp = tempfile.mkstemp(prefix=".tmp-", suffix=".yaml",
+                                   dir=os.path.dirname(os.path.abspath(config_path)))
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(running_text)
+        os.replace(tmp, config_path)
     return migrated

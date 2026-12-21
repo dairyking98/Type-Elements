@@ -1085,6 +1085,90 @@ def RevolverSolid():
     return trimesh.util.concatenate(posts).convex_hull
 
 
+def _taper_engraving(cutter, solid, draft_deg, floor_x, cone_segments=48):
+    """V-cut walls for an engraving cut straight in along -x (pocket frame,
+    outward = +x), like a V engraving bit: each letter stays exact where it
+    breaks through the real surface of `solid` (curved or faceted, wherever
+    it is) and its walls close in by draft_deg per wall as the cut goes
+    deeper, until they meet in a point (thin strokes: a V bottom) or reach
+    the floor at x = floor_x (wide strokes: cut off flat there). Nothing is
+    undercut, so nothing can come loose. Built from the material AROUND the
+    letters: its imprint on the surface (a thin skin just under it),
+    Minkowski-summed with a cone pointing out (apex at the surface, widest
+    deep inside), is taken out of the straight cut."""
+    from manifold3d import Manifold
+    eps = 0.02
+    hull = sp.to_manifold(solid)
+    skin = hull - hull.translate([-eps, 0, 0])            # the outermost eps of the solid, along +x
+    P = sp.to_manifold(cutter)
+    b = P.bounding_box()                                   # (xmin, ymin, zmin, xmax, ymax, zmax)
+    s_top = skin.bounding_box()[3]                         # highest the surface gets
+    reach = max(min(b[3], s_top) - floor_x, 0.05)          # deepest the cut can be below the surface
+    grow = reach * np.tan(np.radians(draft_deg))
+    pad = grow + 0.1
+    around = Manifold.cube([b[3] - b[0], b[4] - b[1] + 2 * pad, b[5] - b[2] + 2 * pad]).translate(
+        [b[0], b[1] - pad, b[2] - pad]) - P                # the wall around the letters
+    imprint = around ^ skin
+    if imprint.is_empty():
+        return cutter
+    # cone along z: wide (grow) at z=-reach, apex at 0; rotate so z -> x
+    cone = Manifold.cylinder(reach, grow, 0.0, circular_segments=cone_segments).translate([0, 0, -reach])
+    keep_out = imprint.minkowski_sum(cone.rotate([0, 90, 0]))
+    return sp.from_manifold(P - keep_out)
+
+
+def _roof_overhangs(geom, up=(0.0, 1.0), angle_deg=45.0):
+    """Peaked tops for a 2D cut outline (shapely), so the material above every
+    part of the cut is self-supporting when printed with `up` pointing up:
+    each run of the outline that faces down onto the cut (material above it)
+    and is shallower than angle_deg from horizontal - a flat stroke top, the
+    crown of a counter - gets a roof: two lines rising at angle_deg from the
+    run's ends, meeting in a point. Like a teardrop/pointed-arch hole."""
+    import math
+    from shapely.geometry import Polygon, MultiPolygon
+    from shapely.geometry.polygon import orient
+    from shapely import affinity
+    from shapely.ops import unary_union
+    rot = math.degrees(math.atan2(up[0], up[1]))          # turn `up` onto +y
+    g = affinity.rotate(geom, rot, origin=(0, 0))
+    k = math.tan(math.radians(angle_deg))                  # roof rise per unit across
+    polys = list(g.geoms) if isinstance(g, MultiPolygon) else [g]
+    roofs = []
+    for poly in polys:
+        poly = orient(poly, 1.0)                           # cut on the left of every ring edge
+        for ring in [poly.exterior, *poly.interiors]:
+            pts = list(ring.coords)[:-1]
+            n = len(pts)
+            ceil = []
+            for i in range(n):
+                (x0, y0), (x1, y1) = pts[i], pts[(i + 1) % n]
+                dx, dy = x1 - x0, y1 - y0
+                # material (right of the edge) is above it: normal (dy, -dx) points up,
+                # and the edge is shallower than the roof angle
+                ceil.append(-dx > 0 and abs(dy) < abs(dx) * k)
+            if all(ceil) or not any(ceil):
+                continue
+            start = next(i for i in range(n) if ceil[i] and not ceil[i - 1])
+            i = start
+            for _ in range(n):
+                if ceil[i] and not ceil[i - 1]:
+                    chain = [pts[i]]
+                    j = i
+                    while ceil[j % n]:
+                        chain.append(pts[(j + 1) % n])
+                        j += 1
+                    a, b = min(chain), max(chain)          # ends, by x
+                    xa = (a[0] + b[0]) / 2 + (b[1] - a[1]) / (2 * k)
+                    apex = (xa, a[1] + (xa - a[0]) * k)
+                    if apex[1] > max(c[1] for c in chain) + 1e-6:
+                        roof = Polygon(chain + [apex]).buffer(0)
+                        if not roof.is_empty:
+                            roofs.append(roof)
+                i = (i + 1) % n
+    out = unary_union([g, *roofs]) if roofs else g
+    return affinity.rotate(out, -rot, origin=(0, 0))
+
+
 def GaugeText(offset):
     """Engraves a pocket's actual bore diameter (e.g. "3.340" - the shaft
     plus this config's clearance plus the pocket's offset) on its outer
@@ -1098,13 +1182,37 @@ def GaugeText(offset):
     label = f"{Shaft_Diameter + offset:.3f}"
     size_mm = Gauge_Label_Size
     depth = 4.0
+    draft = globals().get("Gauge_Label_Draft", 0.0)
     face = load_font_face(LOGO_FONT_PATH)
     scale = em_to_mm_scale(size_mm, face.units_per_EM)
 
+    roof_numbers = globals().get("Gauge_Label_Roof_Numbers", False)    # peaked tops inside the digits
+    use_2d = roof_numbers or globals().get("Gauge_Label_Panel", False)
     parts = []
     advances = []
     cursor = 0.0
-    for ch in label:
+    if use_2d:
+        # the same glyphs as 2D outlines (to roof their tops, or to layer a V-cut)
+        from functools import reduce
+        from shapely.geometry import Polygon
+        from shapely.ops import unary_union
+        from shapely import affinity
+        shapes = []
+        for ch in label:
+            contours, advance_mm = get_glyph_contours_and_advance(ch, 8.0, scale, font_path=LOGO_FONT_PATH)
+            rings = [Polygon(c).buffer(0) for c in contours if len(c) >= 3]
+            if rings:
+                shapes.append(affinity.translate(reduce(lambda x, y: x.symmetric_difference(y), rings), cursor, 0))
+            cursor += advance_mm
+        flat = unary_union(shapes)
+        minx, miny, maxx, maxy = flat.bounds
+        flat = affinity.translate(flat, -(minx + maxx) / 2, -(miny + maxy) / 2)
+        # label-local -x ends up as +z (up on the printer) after rotate([0,90,0])
+        if roof_numbers:
+            flat = _roof_overhangs(flat, up=(-1.0, 0.0))
+        pieces = list(flat.geoms) if hasattr(flat, "geoms") else [flat]
+        text_mesh = sp.union_all([trimesh.creation.extrude_polygon(pc, depth) for pc in pieces if not pc.is_empty])
+    for ch in (label if not use_2d else ""):
         _, advance_mm = get_glyph_contours_and_advance(ch, 8.0, scale, font_path=LOGO_FONT_PATH)
         try:
             mesh = build_flat_text(ch, 8.0, depth, font_size_mm=size_mm, font_path=LOGO_FONT_PATH)
@@ -1115,24 +1223,97 @@ def GaugeText(offset):
         advances.append(advance_mm)
         cursor += advance_mm
     total_width = cursor
-    text_mesh = sp.union_all(parts)
-    # centre on the glyphs' real extent in both directions (v2's halign/valign
-    # "center"), not on the baseline or the advance width - otherwise the label
-    # sits off the wall's centre (across the line by the baseline, along it by
-    # the side bearings)
-    (x_min, y_min, _), (x_max, y_max, _) = text_mesh.bounds
-    text_mesh.apply_translation([-(x_min + x_max) / 2.0, -(y_min + y_max) / 2.0, 0])
+    if not use_2d:
+        text_mesh = sp.union_all(parts)
+        # centre on the glyphs' real extent in both directions (v2's halign/valign
+        # "center"), not on the baseline or the advance width - otherwise the label
+        # sits off the wall's centre (across the line by the baseline, along it by
+        # the side bearings)
+        (x_min, y_min, _), (x_max, y_max, _) = text_mesh.bounds
+        text_mesh.apply_translation([-(x_min + x_max) / 2.0, -(y_min + y_max) / 2.0, 0])
 
     # v2 source order is translate() THEN rotate([0,90,0]) (translate
     # outermost) - scad_transform's ops list must match that top-to-bottom
     # source order, not the reverse
-    return sp.scad_transform(
+    floor_x = (Shaft_Diameter / 2 + Wall_Min_Thickness - Wall_Min_Thickness / 2
+               + Core_Secondary_ID_Offset / 2)
+    label_z = Core_Bottom_Offset + (Element_Height + Clip_Height - Core_Bottom_Offset) / 2
+    # the revolver is the same in every pocket's frame (6-fold symmetric)
+    radius = Shaft_Diameter + Wall_Min_Thickness * 2 - Wall_Min_Thickness / 2
+    hull = sp.translate(RevolverSolid(), [-radius, 0, 0])
+    panel = None
+    if globals().get("Gauge_Label_Panel", False):
+        # a flat-bottomed slot cut into the curved/faceted outer face first, so the
+        # number is engraved a uniform depth into a flat floor: half-width = the
+        # text's half-height + margin, floor just under the lowest point of the
+        # face over that width (a clean edge all round)
+        # a slot like Fusion's Slot tool lying on its side: seen from the side its
+        # straight side is the engraving floor (flush with the lowest point of the
+        # face across the label, so the slot's sides line up with the face) and its
+        # two round ends curve up out of the face at the top and bottom; across the
+        # label it runs straight. End radius big enough that the arc leaves the
+        # wall before it gets flatter than 45 deg: nothing overhangs printed upright.
+        from shapely.geometry import LineString
+        margin, flush = 0.2, 0.01
+        (tx0, ty0, _), (tx1, ty1, _) = text_mesh.bounds          # tx = along the label (-> z), ty = across
+        ht, half_len = (ty1 - ty0) / 2, (tx1 - tx0) / 2
+        hw = ht + margin                                         # half-width across the label
+        cap = half_len + margin                                  # flat floor runs label_z +- cap
+        rays = [[0, y, z] for y in np.linspace(-hw, hw, 17) for z in (label_z - cap, label_z, label_z + cap)]
+        locs, idx, _ = hull.ray.intersects_location(rays, [[1, 0, 0]] * len(rays))
+        hits = [locs[idx == i][:, 0].max() for i in range(len(rays)) if (idx == i).any()]
+        face, face_top = min(hits), max(hits)
+        plane = face - flush
+        floor_x = plane - Gauge_Label_Depth
+        depth_in = face_top - plane                              # deepest the slot is below the face
+        r_end = max(1.0, depth_in / (1 - np.cos(np.radians(45))) + 0.1)
+        side = LineString([(label_z - cap, r_end), (label_z + cap, r_end)]).buffer(r_end, quad_segs=32)
+        panel = trimesh.creation.extrude_polygon(side, 2 * hw)   # in (z, height above floor), along +w
+        # (u=z, v=height, w) -> x = plane + v, y = w - hw, z = u: a cyclic swap, not mirrored
+        panel.vertices = np.column_stack([plane + panel.vertices[:, 1], panel.vertices[:, 2] - hw,
+                                          panel.vertices[:, 0]])
+        panel.fix_normals()
+    bore = Shaft_Diameter / 2 + Core_Secondary_ID_Offset / 2 + max(Gauge_Offset_Start, Gauge_Offset_Start
+                                                                    + 5 * Gauge_Offset_Int, 0) / 2
+    if floor_x - bore < 0.35:
+        print(f"GaugeText: WARNING: only {floor_x - bore:.2f} mm between the label's floor and the "
+              f"pocket bore - make Label depth smaller", flush=True)
+    # the roofed numbers need each depth roofed again, so they are built as thin
+    # layers (0.01 mm steps); otherwise the smooth cone cut below
+    layered = roof_numbers and panel is not None and draft > 0
+    if layered:
+        # V-cut on the slot's flat floor built as thin layers: each the outline shrunk
+        # by its height below the surface x tan(taper), and each roofed again, so the
+        # V stays overhang-free all the way down (steps ~0.03 mm, far below print res)
+        d_total = Gauge_Label_Depth
+        n_layers = max(8, int(np.ceil(d_total / 0.01)))
+        dz = d_total / n_layers
+        k = np.tan(np.radians(draft))
+        slabs = []
+        for i in range(n_layers):
+            z_lo, z_hi = i * dz, (i + 1) * dz
+            inset = (d_total - z_hi) * k
+            layer = flat.buffer(-inset, join_style=2) if inset > 0 else flat
+            if layer.is_empty:
+                continue
+            if roof_numbers:
+                layer = _roof_overhangs(layer, up=(-1.0, 0.0))
+            h = (depth - z_lo) if i == n_layers - 1 else dz + 1e-3
+            for pc in (list(layer.geoms) if hasattr(layer, "geoms") else [layer]):
+                if not pc.is_empty and pc.area > 1e-6:
+                    slabs.append(trimesh.creation.extrude_polygon(pc, h).apply_translation([0, 0, z_lo]))
+        text_mesh = sp.union_all(slabs)
+    cut = sp.scad_transform(
         text_mesh,
-        ("translate", [Shaft_Diameter / 2 + Wall_Min_Thickness - Wall_Min_Thickness / 2
-                        + Core_Secondary_ID_Offset / 2,
-                        0, Core_Bottom_Offset + (Element_Height + Clip_Height - Core_Bottom_Offset) / 2]),
+        ("translate", [floor_x, 0, label_z]),
         ("rotate", [0, 90, 0]),
     )
+    if draft > 0 and not layered:
+        # tapered (V-cut): exact at the surface it breaks through (the slot's flat
+        # floor, or the gauge's outer face), closing in toward the floor
+        surface = hull if panel is None else sp.from_manifold(sp.to_manifold(hull) - sp.to_manifold(panel))
+        cut = _taper_engraving(cut, surface, draft, floor_x)
+    return cut if panel is None else sp.union_all([cut, panel])
 
 
 def GaugeTestSubtractive(offset, render_core_groove=None, label=True):
@@ -1165,6 +1346,17 @@ def GaugeTestSet(render_core_groove=None, gauge_offset_start=None, gauge_offset_
     print(f"GaugeTestSet: subtractive unioned, {len(subtractive_parts)} parts", flush=True)
 
     body = RevolverSolid().difference(subtractive, engine="manifold")
+    draft = globals().get("Gauge_Label_Draft", 0.0)
+    if draft > 0:
+        # safety net: the V-cut never undercuts, but if a piece ever ends up loose
+        # it would print as a loose bit - drop it, say so
+        pieces = sp.to_manifold(body).decompose()
+        if len(pieces) > 1:
+            pieces = sorted(pieces, key=lambda m: m.volume(), reverse=True)
+            print(f"GaugeTestSet: WARNING: label taper {draft:g} deg cut {len(pieces) - 1} piece(s) "
+                  f"loose inside the numbers ({sum(m.volume() for m in pieces[1:]):.2f} mm3, removed) - "
+                  f"lower Label taper to keep the counters", flush=True)
+            body = sp.from_manifold(pieces[0])
     if not supports:
         body, _, _, _ = sp.check_and_repair(body, label="GaugeTestSet")
         return body

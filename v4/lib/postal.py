@@ -210,6 +210,12 @@ def configure(config_path):
     g["Gauge_Offset_Int"] = gauge.get("offset_int", 0.025)
     g["Gauge_Label_Size"] = gauge.get("gauge_label_size_mm", 3.0)
     g["Gauge_Supports"] = gauge.get("gauge_supports", True)   # False = no rods/raft (slicer supports)
+    # engraved numbers: "tapered" = V-cut, exact at the surface, walls closing in at label_draft_deg; "straight" = vertical
+    g["Gauge_Label_Panel"] = bool(gauge.get("label_panel", False))   # flat slot under the numbers
+    g["Gauge_Label_Depth"] = float(gauge.get("gauge_label_depth_mm", 0.25))  # engraving depth into the slot
+    g["Gauge_Label_Roof_Numbers"] = bool(gauge.get("label_roof_numbers", False))  # peaked tops inside the digits
+    g["Gauge_Label_Draft"] = (float(gauge.get("label_draft_deg", 15.0))
+                              if str(gauge.get("label_engraving", "straight")).lower() == "tapered" else 0.0)
 
     # Calibration - see blickensderfer.configure()'s matching comment /
     # cylinder_machine.CalibrationTextRing's docstring.

@@ -494,6 +494,24 @@ def coerce(value, typ):
     return "" if value is None else str(value)
 
 
+def write_atomic(path, text):
+    """Write a config file whole or not at all: write a temp file next to it,
+    then swap it in. Two saves at once (a browser save and a load that
+    back-fills new settings) used to interleave in the same open file and
+    leave a torn config (2026-12-20)."""
+    import tempfile
+    d = os.path.dirname(os.path.abspath(path))
+    fd, tmp = tempfile.mkstemp(prefix=".tmp-", suffix=".yaml", dir=d)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.replace(tmp, path)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
+
+
 def allowed_font(path):
     """Any existing font file. The server only listens on localhost by
     default and only hands out files with a font extension, so this is no
@@ -642,8 +660,7 @@ def _substitute_local_fonts(machine, cfg):
             text = tune.patch_yaml_value(text, key, to)
         if moved:
             text = char_overrides.patch_block(text, overrides)
-        with open(running, "w", encoding="utf-8") as fh:
-            fh.write(text)
+        write_atomic(running, text)
     if json.dumps(wanted, sort_keys=True) != before:
         with open(wanted_path, "w", encoding="utf-8") as fh:
             json.dump(wanted, fh)
@@ -750,8 +767,7 @@ def put_config(machine, body):
             text = char_overrides.patch_block(text, new)
             changed += 1
     if changed:
-        with open(running, "w", encoding="utf-8") as f:
-            f.write(text)
+        write_atomic(running, text)
     return {"changed": changed, "errors": errors, **get_config(machine)}
 
 
@@ -1145,8 +1161,7 @@ def save_target(machine, choice):
     else:
         target = choice or "element"
     text = tune.patch_yaml_value(text, "target", target)
-    with open(running, "w", encoding="utf-8") as f:
-        f.write(text)
+    write_atomic(running, text)
     return target
 
 
@@ -1307,8 +1322,7 @@ def import_settings(body):
     if machine not in tune.MACHINES:
         raise EngineError(400, "this file doesn't say which machine it's for (no machine: key)")
     _master, running = paths(machine)
-    with open(running, "w", encoding="utf-8") as f:
-        f.write(text)
+    write_atomic(running, text)
     load_running(machine)          # back-fill / convert anything older than this engine
     return {"machine": machine}
 

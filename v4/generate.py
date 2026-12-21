@@ -273,11 +273,15 @@ def main():
         if args.out is None and shaft is not None:
             import shutil
             tag = "" if with_supports else "_nosupports"
+            draft = getattr(bd, "Gauge_Label_Draft", 0.0) or 0.0
+            tag += "_slot" if getattr(bd, "Gauge_Label_Panel", False) else ""
+            tag += f"_draft{draft:g}" if draft > 0 else ""
             named = f"{os.path.splitext(out_path)[0]}_gauge_center-{shaft:.3f}mm{tag}.stl"
             shutil.copyfile(out_path, named)
             print(f"wrote {named}", flush=True)
         _report_glyph_problems()
-        _report_overhangs(bd, args, full, "GaugeTestSet", has_supports=with_supports)
+        # rods on: the check cannot tell whether they reach every spot -> neutral (None)
+        _report_overhangs(bd, args, full, "GaugeTestSet", has_supports=None if with_supports else False)
         return
 
     if args.calibrate:

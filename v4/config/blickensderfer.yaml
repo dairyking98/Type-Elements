@@ -289,6 +289,11 @@ gauge:
   offset_int: 0.025
   gauge_label_size_mm: 3.0
   gauge_supports: true        # false = no rods + raft, for the slicer's auto supports (PreForm)
+  label_panel: true          # round-ended slot under each number, floor flush with the face: even engraving depth
+  gauge_label_depth_mm: 0.25  # engraving depth into the slot floor
+  label_roof_numbers: false  # 45 deg peaks inside the digits too (no overhang, but hard to read)
+  label_engraving: tapered    # the numbers: tapered (V-cut: exact at the surface, walls meet in a point) or straight
+  label_draft_deg: 15.0       # V-cut wall angle per wall from vertical; bigger = wider, shallower
 
 # Calibration (v2's Cutout_Test/Baseline_Test/Test_Layout mechanism,
 # lib/testing.scad + lib/glyph_pipeline.scad's TextRing/TextRingDebug) -
