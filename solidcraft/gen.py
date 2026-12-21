@@ -203,8 +203,8 @@ def bennett(machine, cfg):
     top = "element_h - top_sink"
     b.cyl("Body", "element_d", "element_h")
     b.cyl("Top countersink", "sink_d", "top_sink + 1 mm", ("0", "0", top)); b.cyl("Bottom countersink", "sink_d", "bottom_sink + 1 mm", ("0", "0", "-1 mm"))
-    b.params(top_relief=m.TOP_RELIEF)
-    core(b, cm, top, f"{top} - top_relief", "bottom_sink")
+    b.params(end_relief=m.END_RELIEF)
+    core(b, cm, top, f"{top} - end_relief", "bottom_sink + end_relief", bottom_face="bottom_sink")
     xs = ["shaft_d/2 + shell + core_sec_offset", "shaft_d/2 + shell + core_sec_offset + 1 mm", None, "element_d/2 - shell - 1 mm", "element_d/2 - shell"]
     f, r = "bottom_sink + shell", f"{top} - shell"
     b.param("roof_drop", f"(sink_d/2 - ({xs[0]}))/(sink_d/2)*1 mm")   # roof slopes 1 mm over the countersink's radius
@@ -236,9 +236,7 @@ def bennett(machine, cfg):
             b.end()
         b.add("solid.loft", sections=[{"sketch": f"Mouth in {k}"}, {"sketch": f"Mouth out {k}"}], operation="cut", name=f"Alignment hole mouth {k}")
         b.ring(f"Alignment hole mouth {k}", n, f"Alignment hole mouths {k}")
-    if cm.DEFAULT_RENDER_CORE_GROOVE:                         # kept inside the bore, clear of the bottom chamfer
-        b.params(groove_lip=m.GROOVE_LIP)
-        grooves(b, cm, top, "bottom_sink", "bottom_sink + core_chamfer + groove_lip", f"{top} - top_relief")
+    if cm.DEFAULT_RENDER_CORE_GROOVE: grooves(b, cm, top, "bottom_sink + end_relief", "bottom_sink + end_relief", f"{top} - end_relief")
     return b
 
 def hammond(machine, cfg):

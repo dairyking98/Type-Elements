@@ -87,7 +87,7 @@ import build_log
 _configured = False
 
 
-TOP_RELIEF = 1.0       # mm, bore widened below the top chamfer
+END_RELIEF = 1.0       # mm, bore widened behind the chamfer at each end
 
 
 def configure(config_path):
@@ -204,8 +204,8 @@ def configure(config_path):
         _crossing_h = 0.0
     g["Core_Chamfer_Top_Size"] = g["Core_Chamfer"] + _crossing_h
     g["Core_Chamfer_Top_Anchor_Z"] = g["Core_Top_Z"] + _crossing_h
-    g["Core_Bottom_Z"] = g["Bottom_Countersink_Depth"]
-    # The top opening is the Blickensderfer/Postal one: chamfer, then a
+    g["Core_Bottom_Z"] = g["Bottom_Countersink_Depth"] + END_RELIEF     # where the tight bore starts
+    # Both openings are the Blickensderfer/Postal top one: chamfer, then a
     # stretch of bore widened to the grooves' depth, then the tight bore. Theirs
     # is as long as the clip collar; there is none here, so 1 mm. (It used to
     # have none at all, and the chamfer looked undersized next to theirs.)
@@ -214,7 +214,7 @@ def configure(config_path):
     # separately via TopCoreChamfer() below instead (DEVIATES from v1/v2's
     # Core_Chamfer_Top=False - see this module's docstring and
     # TopCoreChamfer() for why).
-    g["Core_Taper_Top_Z"] = g["Core_Top_Z"] - TOP_RELIEF
+    g["Core_Taper_Top_Z"] = g["Core_Top_Z"] - END_RELIEF
 
     q = cfg["quality"]
     g["Cyl_Fn"] = q["cyl_fn"]
@@ -654,17 +654,20 @@ def TopCoreChamfer():
                               ("rotate", [180, 0, 0]))
 
 
-GROOVE_LIP = 0.3       # mm of plain bore between the bottom chamfer and the grooves
-
-
 def _bore_grooves():
-    """The friction grooves, kept inside the bore: at the bottom they would run
-    out through the chamfer and notch it all round; at the top they end in the
-    widened stretch."""
-    low = Core_Bottom_Z + Core_Chamfer + GROOVE_LIP
-    high = Core_Taper_Top_Z
+    """The friction grooves, only in the tight bore: they end in the widened
+    stretch at each end instead of running on out and notching the chamfers."""
+    low, high = Core_Bottom_Z, Core_Taper_Top_Z
     inside = sp.cylinder_z(Shaft_Diameter + 4 * Core_Groove_D, high - low, sections=64, base_z=low)
     return cylinder_machine.CoreGrooves(0).intersection(inside, engine="manifold")
+
+
+def BottomOpening():
+    """The top opening mirrored: chamfer and widened stretch at the bottom face."""
+    end, bore, wide = Bottom_Countersink_Depth, Shaft_Diameter / 2, Shaft_Diameter / 2 + Core_Secondary_ID_Offset
+    stretch = sp.revolve_polygon([(0, end - z), (wide, end - z), (wide, Core_Bottom_Z), (bore, Core_Bottom_Z + Core_Secondary_ID_Offset),
+                                  (0, Core_Bottom_Z + Core_Secondary_ID_Offset)], sections=Surface_Fn)
+    return sp.union_all([stretch, sp.translate(cylinder_machine.CoreChamferShape(Core_Secondary_ID_Offset / 2), [0, 0, end - z])])
 
 
 def _subtractive_parts(render_core_groove):
@@ -679,7 +682,7 @@ def _subtractive_parts(render_core_groove):
         BottomCountersink(),
         IndicatorHole(),
         cylinder_machine.SecondaryCore(0),
-        cylinder_machine.CoreChamfer(0, chamfer_top=False),
+        BottomOpening(),
         TopCoreChamfer(),
         cylinder_machine.CoreEllipses(),
     ]

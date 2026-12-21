@@ -77,7 +77,7 @@ class Bench:
         out = os.path.join(HERE, f"{machine}.json"); json.dump({"commands": self.cmds}, open(out, "w"), indent=1)
         print(f"{machine}: {len(self.cmds)} steps -> {out}")
 
-def core(b, cm, top, taper_top, bottom, chamfer_top=True):
+def core(b, cm, top, taper_top, bottom, chamfer_top=True, bottom_face=None):
     """v4's shared shaft core (cylinder_machine Core, SecondaryCore, CoreChamfer, CoreEllipses, CoreGrooves).
     Needs parameter shaft_d; top/taper_top/bottom are expressions."""
     b.params(core_contact=cm.Core_Contact_Length, core_chamfer=cm.Core_Chamfer, groove_d=cm.Core_Groove_D,
@@ -89,7 +89,13 @@ def core(b, cm, top, taper_top, bottom, chamfer_top=True):
     b.revolve("Core relief", pts + [(rs, f"{taper_top} - core_sec_offset"), (rs, f"{taper_top} - core_contact"),
               (r2, f"{taper_top} - core_contact - core_sec_offset"), (r2, f"{bottom} + core_contact + core_sec_offset"),
               (rs, f"{bottom} + core_contact")])
-    b.revolve("Core chamfer bottom", [("0", f"{bottom} - {E} mm"), ("shaft_d/2 + core_chamfer", f"{bottom} - {E} mm"),
+    if bottom_face:                                          # the top's opening mirrored: chamfer, widened stretch, bore
+        rb = "shaft_d/2 + core_sec_offset/4"
+        b.revolve("Core relief bottom", [("0", f"{bottom_face} - {E} mm"), (r2, f"{bottom_face} - {E} mm"), (r2, bottom),
+                                         (rs, f"{bottom} + core_sec_offset"), ("0", f"{bottom} + core_sec_offset")])
+        b.revolve("Core chamfer bottom", [("0", f"{bottom_face} - {E} mm"), (rb + " + core_chamfer", f"{bottom_face} - {E} mm"),
+                                          (rb, f"{bottom_face} + core_chamfer"), ("0", f"{bottom_face} + core_chamfer")])
+    else: b.revolve("Core chamfer bottom", [("0", f"{bottom} - {E} mm"), ("shaft_d/2 + core_chamfer", f"{bottom} - {E} mm"),
                                       (rs, f"{bottom} + core_chamfer"), ("0", f"{bottom} + core_chamfer")])
     if chamfer_top:
         rt = "shaft_d/2 + core_sec_offset/4"

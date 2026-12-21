@@ -8171,9 +8171,9 @@ dome round every opening at 36 deg with arched webs between, so PreForm needs fe
 - Hub slots are turned/shifted off the webs' feet when the roof is on.
 
 **Bennett is printed upside down**: `build.print_upside_down` (default on there, checkbox in the web app) turns the
-no-supports STL over; the vaulted roof is then the bottom plate. Its top shaft opening is now the Blick/Postal
-one (chamfer, 1 mm of bore widened to the grooves' depth, tight bore); at the bottom the grooves stop 0.3 mm short of the
-chamfer, which they used to notch all round. Text lines are centred on their capitals; name on one line.
+no-supports STL over; the vaulted roof is then the bottom plate. Its shaft hole now opens like the Blick/Postal
+top at both ends: chamfer, 1 mm of bore widened to the grooves' depth, tight bore. The grooves used to run out through its
+chamfers and notch them. Text lines are centred on their capitals; name on one line.
 
 **Logo**: Routed Gothic, "© Leonard Chau 2026", V-cut, on every machine. Mignon's ring is spaced by letter width like the
 Blick's; the slugs' name line is centred on its height (its tops were cut off). Selectrics: font only.
