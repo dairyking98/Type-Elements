@@ -743,6 +743,12 @@ FIELD_TEXT = {
                        'extra rods are also added nearer the top boss.'},
  'rod_od': {'label': 'Rod diameter (mm)',
             'help': 'Thickness of each support rod. Thicker = stiffer support, more resin and cleanup.'},
+ 'roof_fillet_mm': {'label': 'Vaulted roof fillet (mm)',
+                    'help': 'With the vaulted roof on: how softly it blends into the hub and the outer wall.'},
+ 'roof_vault_deg': {'label': 'Vaulted roof angle (deg)',
+                    'help': 'Shapes the inside ceiling as domes round the speed holes, which leaves arched webs between them '
+                            'from hub to wall. The outside does not change. 36 is steep enough to print without '
+                            'supports inside; lower is lighter. 0 = off, a nearly flat ceiling.'},
  'roof_offset': {'label': 'Inner roof peak (mm)',
                  'help': 'How far the inside ceiling of the hollow body peaks upward between hub and outer wall. A '
                          'peaked ceiling prints better than a flat one.'},

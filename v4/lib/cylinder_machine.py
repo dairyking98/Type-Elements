@@ -651,6 +651,81 @@ def SpeedHoles():
     return sp.union_all(parts)
 
 
+ROOF_WEB_TIP = 0.35    # mm, width of a roof web's bottom edge
+ROOF_WEB_SIDE = 80.0   # deg from horizontal, its flanks
+ROOF_WEB_EASE = 2.0    # deg, how much shallower than the domes its arch runs
+
+
+def _roof_vault():
+    """Everything below the vaulted roof (roof_vault_deg > 0), as a solid to
+    intersect the hollow with. The ceiling is one height field: a dome round
+    every speed hole, rising to the hole's edge at roof_vault_deg from
+    horizontal, so it only ever hangs lower towards something that holds it.
+    Where two domes meet they leave a web from hub to outer wall, with gussets
+    at both ends; a pointed-arch blade (below) keeps its underside from running
+    level mid-span. Checked in PreForm 2026-12-20: no supports inside at 36 deg,
+    fillet 0.8 (layer_check.py finds what it would object to). Blended edges: a soft minimum between domes, a round
+    corner into each hole, roof_fillet_mm at hub and wall. The plate over the
+    crown is as thick as the plain roof at its peak."""
+    ri, ro = Shaft_Diameter / 2 + Wall_Min_Thickness, Element_Diameter / 2 - Wall_Min_Thickness
+    crown, slope = Element_Height - Wall_Min_Thickness + Roof_Offset, np.tan(np.radians(Roof_Vault))
+    soft, f, over = 0.06, max(Roof_Fillet, 1e-3), 0.02       # soft: web edge blend; more leaves a wider level strip under each web
+    # The hole's lower corner is rounded INTO the hole: the ceiling only gets
+    # steeper towards the edge. (Easing it level there leaves a flat ring round
+    # every hole, and PreForm hangs supports on it.)
+    nose, up = 0.6, np.radians(Roof_Vault)
+    s_nose, rise = nose * (1 - np.sin(up)), nose * np.cos(up) - slope * nose * (1 - np.sin(up))
+    n_r, n_t = 90, 88 * Speed_Hole_Qty
+    r, theta = np.linspace(ri - over, ro + over, n_r), np.linspace(0, 2 * np.pi, n_t, endpoint=False)
+    R, T = np.meshgrid(r, theta, indexing="ij")
+    x, y = R * np.cos(T), R * np.sin(T)
+    drops = []
+    for k in range(Speed_Hole_Qty):
+        a = 2 * np.pi * k / Speed_Hole_Qty
+        s = np.hypot(x - Speed_Hole_Radial * np.cos(a), y - Speed_Hole_Radial * np.sin(a)) - Speed_Hole_ID / 2
+        arc = np.sqrt(np.maximum(nose ** 2 - (nose - np.clip(s, 0, s_nose)) ** 2, 0)) - nose * np.cos(up) + slope * s_nose
+        drops.append(np.where(s >= s_nose, slope * s, np.where(s > 0, arc, -rise + 3 * np.maximum(s, -0.15))))
+    drops = np.array(drops)
+    low = drops.min(axis=0)
+    drop = low - soft * np.log(np.exp(-(drops - low) / soft).sum(axis=0))
+    # Pointed arch under each web. Two domes alone meet in a ridge that runs
+    # nearly level midway between the holes: printing, its halves would grow
+    # towards each other through open air. A narrow blade falls both ways from
+    # that point at the same angle instead.
+    half = np.pi / Speed_Hole_Qty
+    turn = (T % (2 * half)) - half                         # angle from the nearest web
+    along, across = R * np.cos(turn) - Speed_Hole_Radial * np.cos(half), np.abs(R * np.sin(turn))
+    crest = slope * (Speed_Hole_Radial * np.sin(half) - Speed_Hole_ID / 2)
+    blade = crest + np.tan(np.radians(Roof_Vault - ROOF_WEB_EASE)) * np.abs(along) - np.tan(np.radians(ROOF_WEB_SIDE)) * np.maximum(across - ROOF_WEB_TIP / 2, 0)
+    drop = np.maximum(drop, blade)
+    for d in (R - ri, ro - R):                              # quarter-round into hub and wall
+        d = np.clip(d, 0, f)
+        drop += f - np.sqrt(f ** 2 - (f - d) ** 2)
+    top = np.stack([x, y, np.maximum(crown - drop, 0.5)], axis=-1).reshape(-1, 3)
+    base = top * [1, 1, 0]
+    n, i, j = len(top), *(g.ravel() for g in np.meshgrid(np.arange(n_r - 1), np.arange(n_t), indexing="ij"))
+    at = lambda i, j: i * n_t + j % n_t
+    a, b, c, d = at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)
+    faces = [(a, b, c), (a, c, d), (a + n, c + n, b + n), (a + n, d + n, c + n)]
+    j = np.arange(n_t)
+    p, q = at(0, j), at(0, j + 1)
+    faces += [(p, q, p + n), (q, q + n, p + n)]
+    p, q = at(n_r - 1, j), at(n_r - 1, j + 1)
+    faces += [(p, p + n, q), (q, p + n, q + n)]
+    return trimesh.Trimesh(np.vstack([top, base]), np.vstack([np.column_stack(t) for t in faces]), process=False)
+
+
+def HollowRevolve():
+    """The hollow between hub and outer wall, before any drive-pin boss."""
+    if float(globals().get("Roof_Vault", 0.0) or 0.0) <= 0:
+        return sp.revolve_polygon(_hollow_space_profile(), sections=Surface_Fn)
+    ri, ro = Shaft_Diameter / 2 + Wall_Min_Thickness, Element_Diameter / 2 - Wall_Min_Thickness
+    profile = [(ri, Wall_Min_Thickness + Wall_Chamfer + Core_Bottom_Offset), (ri, Element_Height), (ro, Element_Height),
+               (ro, Wall_Min_Thickness + Wall_Chamfer), (ro - Wall_Chamfer, Wall_Min_Thickness),
+               (ri + Wall_Chamfer, Wall_Min_Thickness + Core_Bottom_Offset)]
+    return sp.revolve_polygon(profile, sections=Surface_Fn).intersection(_roof_vault(), engine="manifold")
+
+
 def _hollow_space_profile():
     return [
         (Shaft_Diameter / 2 + Wall_Min_Thickness, Wall_Min_Thickness + Wall_Chamfer + Core_Bottom_Offset),
@@ -789,8 +864,10 @@ def CoreEllipses():
             ("translate", [0, 0, Core_Bottom_Z + (taper_top_z - Core_Bottom_Z) / 2 - Core_Web_Length / 2]),
             ("rotate", [90, 0, 90]),
         )
-        shape = sp.rotate_z(shape, n * 360.0 / Core_Web_Qty)
-        parts.append(shape)
+        turn = n * 360.0 / Core_Web_Qty
+        if float(globals().get("Roof_Vault", 0.0) or 0.0) > 0:      # keep the slots off the roof webs' feet: line up with a speed hole
+            turn = np.floor(turn * Speed_Hole_Qty / 360.0 + 0.5) * 360.0 / Speed_Hole_Qty
+        parts.append(sp.rotate_z(shape, turn))
     return sp.union_all(parts)
 
 

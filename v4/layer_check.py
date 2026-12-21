@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+"""Layer-by-layer overhang check of a built STL, standing as it is printed.
+
+    .venv/bin/python3 layer_check.py output/x.stl [--angle 30] [--layer 0.1] [--inside R_IN R_OUT]
+
+Lists material that reaches further past the layer below than --angle (from horizontal) allows. A face-angle
+check misses edges that run level (a roof web's underside mid-span); this finds them. On the Blick's vaulted
+roof it flagged exactly the spots where PreForm put supports (2026-12-20). --inside looks only between two
+radii round the Z axis (Blick: 3.25 15.4 = the hollow)."""
+import argparse
+import os
+import sys
+
+import manifold3d as mf
+import numpy as np
+import trimesh
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "lib"))
+import scad_primitives as sp  # noqa: E402
+
+
+def check(man, layer=0.1, angle=30.0, inside=None, min_area=0.02):
+    """[(z, area_mm2, radius, bearing_deg)] of every unsupported spot."""
+    box, reach, spots = man.bounding_box(), layer / np.tan(np.radians(angle)) + 0.02, []
+    region = mf.CrossSection.circle(inside[1], 128) - mf.CrossSection.circle(inside[0], 96) if inside else None
+    below = man.slice(box[2] + layer / 2)
+    for z in np.arange(box[2] + 1.5 * layer, box[5], layer):
+        now = man.slice(z)
+        loose = now - below.offset(reach, mf.JoinType.Round, 2, 16)
+        for c in (loose ^ region if region else loose).decompose():
+            if c.area() > min_area:
+                x0, y0, x1, y1 = c.bounds()
+                x, y = (x0 + x1) / 2, (y0 + y1) / 2
+                spots.append((float(z), c.area(), float(np.hypot(x, y)), float(np.degrees(np.arctan2(y, x)) % 360)))
+        below = now
+    return spots
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("stl"); ap.add_argument("--angle", type=float, default=30.0); ap.add_argument("--layer", type=float, default=0.1)
+    ap.add_argument("--inside", type=float, nargs=2, metavar=("R_IN", "R_OUT"))
+    a = ap.parse_args()
+    m = trimesh.load(a.stl); m.merge_vertices()
+    s = check(sp.to_manifold(m), a.layer, a.angle, a.inside)
+    print(f"{len(s)} spots, {sum(q[1] for q in s):.1f} mm2 unsupported at {a.angle:g} deg")
+    for z, area, r, t in sorted(s, key=lambda q: -q[1])[:12]:
+        print(f"  {area:6.2f} mm2 at height {z:.1f}, {r:.1f} mm from the axis, {t:.0f} deg")

@@ -655,6 +655,8 @@ ELEMENT_FIELDS_BLICKENSDERFER = [
     ("wall_min_thickness", ["element", "wall_min_thickness"], float, "Wall min thickness (mm)", ""),
     ("wall_chamfer", ["element", "wall_chamfer"], float, "Wall chamfer (mm)", ""),
     ("roof_offset", ["element", "roof_offset"], float, "Roof offset (mm)", ""),
+    ("roof_vault_deg", ["element", "roof_vault_deg"], float, "Vaulted roof angle (deg)", ""),
+    ("roof_fillet_mm", ["element", "roof_fillet_mm"], float, "Vaulted roof fillet (mm)", ""),
     ("speed_hole_id", ["element", "speed_hole_id"], float, "Speed hole ID (mm)", ""),
     ("speed_hole_qty", ["element", "speed_hole_qty"], int, "Speed hole qty", ""),
     ("speed_hole_radial", ["element", "speed_hole_radial"], float, "Speed hole radial (mm)", ""),

@@ -79,6 +79,8 @@ def configure(config_path):
     g["Wall_Min_Thickness"] = e["wall_min_thickness"]
     g["Wall_Chamfer"] = e["wall_chamfer"]
     g["Roof_Offset"] = e["roof_offset"]
+    g["Roof_Vault"] = float(e.get("roof_vault_deg", 0.0))      # 0 = the plain shallow roof
+    g["Roof_Fillet"] = float(e.get("roof_fillet_mm", 0.8))
     g["Speed_Hole_ID"] = e["speed_hole_id"]
     g["Speed_Hole_Qty"] = e["speed_hole_qty"]
     g["Speed_Hole_Radial"] = e["speed_hole_radial"]
@@ -252,7 +254,7 @@ def HollowSpace():
     which subtracts a drive-pin-countersink cylinder from the same
     profile (v2/postal.scad:355-360 is a plain rotate_extrude, no
     difference())."""
-    return sp.revolve_polygon(cylinder_machine._hollow_space_profile(), sections=Surface_Fn)
+    return cylinder_machine.HollowRevolve()
 
 
 def DrivePin():

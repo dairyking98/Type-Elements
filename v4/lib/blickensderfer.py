@@ -85,6 +85,8 @@ def configure(config_path):
     g["Wall_Min_Thickness"] = e["wall_min_thickness"]
     g["Wall_Chamfer"] = e["wall_chamfer"]
     g["Roof_Offset"] = e["roof_offset"]
+    g["Roof_Vault"] = float(e.get("roof_vault_deg", 0.0))      # 0 = the plain shallow roof
+    g["Roof_Fillet"] = float(e.get("roof_fillet_mm", 0.8))
     g["Speed_Hole_ID"] = e["speed_hole_id"]
     g["Speed_Hole_Qty"] = e["speed_hole_qty"]
     g["Speed_Hole_Radial"] = e["speed_hole_radial"]
@@ -311,7 +313,7 @@ def _drive_pin_countersink():
 
 
 def HollowSpace():
-    body = sp.revolve_polygon(cylinder_machine._hollow_space_profile(), sections=Surface_Fn)
+    body = cylinder_machine.HollowRevolve()
     countersink_id, radius = _drive_pin_countersink()
     cutter = sp.cylinder_z(countersink_id + 2 * Drive_Pin_Support_Radial_Offset,
                             Drive_Pin_Countersink_Depth + Drive_Pin_Support_Height,
