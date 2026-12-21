@@ -86,14 +86,15 @@ MASTER_OVERRIDE = {}   # machine -> a different master opened with "Open config"
 
 
 def paths(machine):
-    """(master, running). Running is always <master's dir>/<machine>.running.yaml
-    - tune.py's convention, so opening a config elsewhere gets its own
-    running copy next to it."""
+    """(master, running). The default master runs as <machine>.running.yaml
+    (tune.py's convention). Any other opened config runs as <its own
+    name>.running.yaml next to it, so two setups for one machine never
+    share, or overwrite, a running copy."""
     if machine not in tune.MACHINES:
         raise EngineError(404, f"unknown machine {machine!r}")
     if machine in MASTER_OVERRIDE:
         master = MASTER_OVERRIDE[machine]
-        return master, os.path.join(os.path.dirname(master), f"{machine}.running.yaml")
+        return master, os.path.splitext(master)[0] + ".running.yaml"
     master = os.path.join(CONFIG_DIR, f"{machine}.yaml")
     if not os.path.isfile(master):
         raise EngineError(404, f"no config for {machine!r} in {CONFIG_DIR}")
