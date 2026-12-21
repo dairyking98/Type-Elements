@@ -1,0 +1,542 @@
+{
+ "commands": [
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "ball_d",
+    "expression": "33.4 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "top_flat",
+    "expression": "11 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "top_thick",
+    "expression": "3.5 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "top_chamfer",
+    "expression": "0.7 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "inside_id",
+    "expression": "28.15 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "boss_od",
+    "expression": "11.6 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "boss_clearance",
+    "expression": "2.5 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "boss_step",
+    "expression": "0 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "boss_base",
+    "expression": "2.5 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "droop",
+    "expression": "0.42 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "boss_z",
+    "expression": "boss_base + droop"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shaft_id",
+    "expression": "8.8 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "skirt_top_d",
+    "expression": "32.3 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "skirt_bottom_d",
+    "expression": "30.2 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "floor_z",
+    "expression": "10.7 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "skirt_top_z",
+    "expression": "sqrt(ball_d*ball_d - skirt_top_d*skirt_top_d)/2"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "notch_w",
+    "expression": "1.06 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "notch_h",
+    "expression": "2.2 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "detent_r",
+    "expression": "6 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "arrow_r",
+    "expression": "8.2 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "arrow_depth",
+    "expression": "0.6 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "roof_r",
+    "expression": "1 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "notch_a",
+    "expression": "131 deg",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "solid.sphere",
+   "params": {
+    "diameter": "ball_d",
+    "operation": "new",
+    "name": "Ball",
+    "body_name": "Element"
+   }
+  },
+  {
+   "command": "solid.cone",
+   "params": {
+    "diameter": "skirt_bottom_d",
+    "top_diameter": "skirt_top_d",
+    "height": "floor_z - skirt_top_z",
+    "base": [
+     "0",
+     "0",
+     "-floor_z"
+    ],
+    "axis": "Z",
+    "operation": "join",
+    "name": "Skirt"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "ball_d + 4 mm",
+    "height": "ball_d",
+    "base": [
+     "0",
+     "0",
+     "-floor_z - ball_d"
+    ],
+    "axis": "Z",
+    "operation": "cut",
+    "name": "Below the skirt"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "ball_d + 4 mm",
+    "height": "10 mm",
+    "base": [
+     "0",
+     "0",
+     "top_flat"
+    ],
+    "axis": "Z",
+    "operation": "cut",
+    "name": "Top flat"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "shaft_id",
+    "height": "40 mm",
+    "base": [
+     "0",
+     "0",
+     "-20 mm"
+    ],
+    "axis": "Z",
+    "operation": "cut",
+    "name": "Shaft hole"
+   }
+  },
+  {
+   "command": "solid.cone",
+   "params": {
+    "diameter": "shaft_id",
+    "top_diameter": "shaft_id + 2*top_chamfer",
+    "height": "top_chamfer",
+    "base": [
+     "0",
+     "0",
+     "top_flat - top_chamfer"
+    ],
+    "axis": "Z",
+    "operation": "cut",
+    "name": "Top chamfer"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "inside_id",
+    "height": "20 mm + boss_z",
+    "base": [
+     "0",
+     "0",
+     "-20 mm"
+    ],
+    "axis": "Z",
+    "operation": "cut",
+    "name": "Inside"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XZ",
+    "name": "Roof hollow profile"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "roof_a2",
+    "expression": "atan2(((boss_z + boss_clearance) - (0 mm)), ((inside_id/2 - roof_r) - (inside_id/2))) - acos(((0 mm) - (roof_r))/sqrt(((inside_id/2 - roof_r) - (inside_id/2))*((inside_id/2 - roof_r) - (inside_id/2)) + ((boss_z + boss_clearance) - (0 mm))*((boss_z + boss_clearance) - (0 mm))))",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "roof_a3",
+    "expression": "atan2(((top_flat - top_thick - roof_r) - (boss_z + boss_clearance)), (((inside_id/2 + boss_od/2 + boss_step)/2) - (inside_id/2 - roof_r))) - 90 deg",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "roof_a4",
+    "expression": "atan2(((boss_z + boss_clearance) - (top_flat - top_thick - roof_r)), ((boss_od/2 + boss_step + roof_r) - ((inside_id/2 + boss_od/2 + boss_step)/2))) - 90 deg",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "roof_a5",
+    "expression": "atan2(((0 mm) - (boss_z + boss_clearance)), ((boss_od/2 + boss_step) - (boss_od/2 + boss_step + roof_r))) - acos(((roof_r) - (0 mm))/sqrt(((boss_od/2 + boss_step) - (boss_od/2 + boss_step + roof_r))*((boss_od/2 + boss_step) - (boss_od/2 + boss_step + roof_r)) + ((0 mm) - (boss_z + boss_clearance))*((0 mm) - (boss_z + boss_clearance))))",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "inside_id/2",
+      "-(0 mm)"
+     ],
+     [
+      "inside_id/2 - roof_r + (roof_r)*cos(roof_a2)",
+      "-(boss_z + boss_clearance + (roof_r)*sin(roof_a2))"
+     ],
+     [
+      "inside_id/2 - roof_r + (roof_r)*cos(roof_a3)",
+      "-(boss_z + boss_clearance + (roof_r)*sin(roof_a3))"
+     ],
+     [
+      "(inside_id/2 + boss_od/2 + boss_step)/2 + (roof_r)*cos(roof_a3)",
+      "-(top_flat - top_thick - roof_r + (roof_r)*sin(roof_a3))"
+     ],
+     [
+      "(inside_id/2 + boss_od/2 + boss_step)/2 + (roof_r)*cos(roof_a4)",
+      "-(top_flat - top_thick - roof_r + (roof_r)*sin(roof_a4))"
+     ],
+     [
+      "boss_od/2 + boss_step + roof_r + (roof_r)*cos(roof_a4)",
+      "-(boss_z + boss_clearance + (roof_r)*sin(roof_a4))"
+     ],
+     [
+      "boss_od/2 + boss_step + roof_r + (roof_r)*cos(roof_a5)",
+      "-(boss_z + boss_clearance + (roof_r)*sin(roof_a5))"
+     ],
+     [
+      "boss_od/2 + boss_step",
+      "-(0 mm)"
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "inside_id/2 - roof_r",
+     "-(boss_z + boss_clearance)"
+    ],
+    "diameter": "2*(roof_r)"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "(inside_id/2 + boss_od/2 + boss_step)/2",
+     "-(top_flat - top_thick - roof_r)"
+    ],
+    "diameter": "2*(roof_r)"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "boss_od/2 + boss_step + roof_r",
+     "-(boss_z + boss_clearance)"
+    ],
+    "diameter": "2*(roof_r)"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.revolve",
+   "params": {
+    "axis": "Z",
+    "operation": "cut",
+    "name": "Roof hollow"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Drive notch outline",
+    "offset": "boss_z - 0.001 mm"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "(shaft_id/2 - 0.5 mm)*cos(notch_a) - (-notch_w/2)*sin(notch_a)",
+      "(shaft_id/2 - 0.5 mm)*sin(notch_a) + (-notch_w/2)*cos(notch_a)"
+     ],
+     [
+      "(shaft_id/2 + 3.5 mm)*cos(notch_a) - (-notch_w/2)*sin(notch_a)",
+      "(shaft_id/2 + 3.5 mm)*sin(notch_a) + (-notch_w/2)*cos(notch_a)"
+     ],
+     [
+      "(shaft_id/2 + 3.5 mm)*cos(notch_a) - (notch_w/2)*sin(notch_a)",
+      "(shaft_id/2 + 3.5 mm)*sin(notch_a) + (notch_w/2)*cos(notch_a)"
+     ],
+     [
+      "(shaft_id/2 - 0.5 mm)*cos(notch_a) - (notch_w/2)*sin(notch_a)",
+      "(shaft_id/2 - 0.5 mm)*sin(notch_a) + (notch_w/2)*cos(notch_a)"
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": "notch_h + droop + 0.001 mm",
+    "operation": "cut",
+    "name": "Drive notch"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "Detent tooth outline"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "detent_r + (1.9 mm)*1",
+      "-floor_z + (-0.01 mm)"
+     ],
+     [
+      "detent_r + (1.9 mm)*1",
+      "-floor_z + (0 mm)"
+     ],
+     [
+      "detent_r + (0.4 mm)*1",
+      "-floor_z + (2.2 mm)"
+     ],
+     [
+      "detent_r + (0.14 mm)*1",
+      "-floor_z + (3.2 mm)"
+     ],
+     [
+      "detent_r + (-0.14 mm)*1",
+      "-floor_z + (3.2 mm)"
+     ],
+     [
+      "detent_r + (-0.4 mm)*1",
+      "-floor_z + (2.2 mm)"
+     ],
+     [
+      "detent_r + (-1.9 mm)*1",
+      "-floor_z + (0 mm)"
+     ],
+     [
+      "detent_r + (-1.9 mm)*1",
+      "-floor_z + (-0.01 mm)"
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": "30 mm",
+    "operation": "cut",
+    "name": "Detent tooth"
+   }
+  },
+  {
+   "command": "solid.pattern.circular",
+   "params": {
+    "features": [
+     "Detent tooth"
+    ],
+    "axis": "Z",
+    "count": 22,
+    "name": "Detent teeth"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Arrow outline",
+    "offset": "top_flat - arrow_depth"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "arrow_r + 3.4 mm",
+      "0"
+     ],
+     [
+      "arrow_r + 0.4 mm",
+      "1.3 mm"
+     ],
+     [
+      "arrow_r + 0.4 mm",
+      "-1.3 mm"
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": "arrow_depth + 1 mm",
+    "operation": "cut",
+    "name": "Arrow"
+   }
+  }
+ ]
+}

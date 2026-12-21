@@ -1,0 +1,1626 @@
+{
+ "commands": [
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "arc_d",
+    "expression": "75 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "arc_t",
+    "expression": "1.6 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "arc_h",
+    "expression": "13.26 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "arc_z",
+    "expression": "-2.62 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "hub_d",
+    "expression": "21 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "hub_h",
+    "expression": "9.525 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "tube_d",
+    "expression": "5.972 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "tube_chamfer",
+    "expression": "0.5 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "hinge_out",
+    "expression": "12.4 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "hinge_in",
+    "expression": "11.6 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "squash",
+    "expression": "0.3 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "half_h",
+    "expression": "(hub_h - squash)/2"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pin_d",
+    "expression": "2.05 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pin_r",
+    "expression": "7.95 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pin_chamfer",
+    "expression": "0.25 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "finger_t",
+    "expression": "1.8 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "spoke_w",
+    "expression": "2.2 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "spoke_h",
+    "expression": "8.3 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "spoke_chamfer",
+    "expression": "1.5 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "web_d",
+    "expression": "46.8 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "web_r",
+    "expression": "1 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "glue_r",
+    "expression": "0.8 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "glue_depth",
+    "expression": "0.2 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "glue_hole_d",
+    "expression": "0.8 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "mid",
+    "expression": "hub_h/2"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "arc_end",
+    "expression": "58.125 deg",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "spoke_a",
+    "expression": "8.3 deg",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "spoke_span",
+    "expression": "45 deg",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "hinge_a0",
+    "expression": "3 deg",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "hinge_a1",
+    "expression": "124.1 deg",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pin_a1",
+    "expression": "68.2683 deg",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pin_a2",
+    "expression": "109.968 deg",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "hub_d",
+    "height": "hub_h",
+    "base": [
+     "0",
+     "0",
+     "0"
+    ],
+    "axis": "Z",
+    "operation": "new",
+    "name": "Hub",
+    "body_name": "Element"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Arc outline",
+    "offset": "arc_z"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "0",
+     "0"
+    ],
+    "diameter": "arc_d"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "0",
+     "0"
+    ],
+    "diameter": "arc_d - 2*arc_t"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": "arc_h",
+    "operation": "new",
+    "name": "Arc",
+    "body_name": "Arc"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Arc sector",
+    "offset": "arc_z - 1 mm"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "0",
+      "0"
+     ],
+     [
+      "2*arc_d",
+      "0"
+     ],
+     [
+      "2*arc_d*cos(arc_end)",
+      "2*arc_d*sin(arc_end)"
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": "arc_h + 2 mm",
+    "operation": "intersect",
+    "targets": [
+     "Arc"
+    ],
+    "name": "Arc span"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "Spoke section",
+    "offset": "0 mm"
+   }
+  },
+  {
+   "command": "sketch.ellipse",
+   "params": {
+    "center": [
+     "0",
+     "mid"
+    ],
+    "major": [
+     "0",
+     "mid + spoke_h/2"
+    ],
+    "minor_radius": "spoke_w/2"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": "arc_d/2 - arc_t + 0.05 mm",
+    "operation": "new",
+    "name": "Spoke",
+    "body_name": "Spoke"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "Flare start",
+    "offset": "arc_d/2 - arc_t - spoke_chamfer"
+   }
+  },
+  {
+   "command": "sketch.ellipse",
+   "params": {
+    "center": [
+     "0",
+     "mid"
+    ],
+    "major": [
+     "0",
+     "mid + spoke_h/2"
+    ],
+    "minor_radius": "spoke_w/2"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "Flare end",
+    "offset": "arc_d/2 - arc_t + 0.001 mm"
+   }
+  },
+  {
+   "command": "sketch.ellipse",
+   "params": {
+    "center": [
+     "0",
+     "mid"
+    ],
+    "major": [
+     "0",
+     "mid + spoke_h/2 + spoke_chamfer"
+    ],
+    "minor_radius": "spoke_w/2 + spoke_chamfer"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.loft",
+   "params": {
+    "sections": [
+     {
+      "sketch": "Flare start"
+     },
+     {
+      "sketch": "Flare end"
+     }
+    ],
+    "operation": "new",
+    "name": "Spoke flare",
+    "body_name": "Flare"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Spoke",
+    "tools": [
+     "Flare"
+    ],
+    "operation": "join",
+    "name": "Spoke + flare"
+   }
+  },
+  {
+   "command": "solid.pattern.circular",
+   "params": {
+    "bodies": [
+     "Spoke"
+    ],
+    "axis": "Z",
+    "count": 5,
+    "angle": "spoke_span",
+    "name": "Spokes"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "Spoke",
+     "Spoke (2)",
+     "Spoke (3)",
+     "Spoke (4)",
+     "Spoke (5)"
+    ],
+    "axis": [
+     0,
+     0,
+     1
+    ],
+    "origin": [
+     "0",
+     "0",
+     "0"
+    ],
+    "angle": "spoke_a",
+    "name": "Spokes to angle"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "lean",
+    "expression": "asin((2 mm - web_r)/((web_d/2 - web_r) - (hub_d/2 - 2 mm)))",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      0,
+      0,
+      0
+     ],
+     "x_dir": [
+      0.5620833778521307,
+      0.8270805742745617,
+      0
+     ],
+     "y_dir": [
+      0,
+      0,
+      1
+     ]
+    },
+    "name": "Flat web profile"
+   }
+  },
+  {
+   "command": "sketch.arc.center_point",
+   "params": {
+    "center": [
+     "(web_d/2 - web_r)",
+     "mid"
+    ],
+    "start": [
+     "(web_d/2 - web_r) + (web_r)*sin(lean)",
+     "mid - (web_r)*cos(lean)"
+    ],
+    "end": [
+     "(web_d/2 - web_r) + (web_r)*sin(lean)",
+     "mid + (web_r)*cos(lean)"
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "(web_d/2 - web_r) + (web_r)*sin(lean)",
+      "mid + (web_r)*cos(lean)"
+     ],
+     [
+      "(hub_d/2 - 2 mm) + 2 mm*sin(lean)",
+      "mid + 2 mm*cos(lean)"
+     ],
+     [
+      "(hub_d/2 - 2 mm) + 2 mm*sin(lean)",
+      "mid - 2 mm*cos(lean)"
+     ],
+     [
+      "(web_d/2 - web_r) + (web_r)*sin(lean)",
+      "mid - (web_r)*cos(lean)"
+     ]
+    ],
+    "closed": false
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.revolve",
+   "params": {
+    "axis": "Z",
+    "angle": "spoke_span + 5 deg",
+    "operation": "new",
+    "name": "Flat web",
+    "body_name": "Flat web"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      0,
+      0,
+      0
+     ],
+     "x_dir": [
+      0.5620833778521307,
+      0.8270805742745617,
+      0
+     ],
+     "y_dir": [
+      0,
+      0,
+      1
+     ]
+    },
+    "name": "Flat web end"
+   }
+  },
+  {
+   "command": "sketch.arc.center_point",
+   "params": {
+    "center": [
+     "(web_d/2 - web_r)",
+     "mid"
+    ],
+    "start": [
+     "(web_d/2 - web_r) + (web_r)*sin(lean)",
+     "mid - (web_r)*cos(lean)"
+    ],
+    "end": [
+     "(web_d/2 - web_r) + (web_r)*sin(lean)",
+     "mid + (web_r)*cos(lean)"
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "(web_d/2 - web_r) + (web_r)*sin(lean)",
+      "mid + (web_r)*cos(lean)"
+     ],
+     [
+      "(hub_d/2 - 2 mm) + 2 mm*sin(lean)",
+      "mid + 2 mm*cos(lean)"
+     ],
+     [
+      "(hub_d/2 - 2 mm) + 2 mm*sin(lean)",
+      "mid - 2 mm*cos(lean)"
+     ],
+     [
+      "(web_d/2 - web_r) + (web_r)*sin(lean)",
+      "mid - (web_r)*cos(lean)"
+     ]
+    ],
+    "closed": false
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      0,
+      0,
+      0
+     ],
+     "x_dir": [
+      0.3150753828346811,
+      0.9490666484138925,
+      0
+     ],
+     "y_dir": [
+      0,
+      0,
+      1
+     ]
+    },
+    "name": "Flat web tail 1 section"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "tail_s1",
+    "expression": "(web_d/2 - web_r)*0.272861859/((web_d/2 - web_r)*0.272861859 + (hub_d/2 - 2 mm)*0.737323393)",
+    "unit": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "tail_c1",
+    "expression": "(web_d/2)*(hub_d/2)*0.893673432/((web_d/2)*0.272861859 + (hub_d/2)*0.737323393) - web_r - (2 mm - web_r)*tail_s1"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "tail_lean1",
+    "expression": "asin((2 mm - web_r)*(1 - tail_s1)/(tail_c1 - (hub_d/2 - 2 mm)))",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "sketch.arc.center_point",
+   "params": {
+    "center": [
+     "tail_c1",
+     "mid"
+    ],
+    "start": [
+     "tail_c1 + (web_r + (2 mm - web_r)*tail_s1)*sin(tail_lean1)",
+     "mid - (web_r + (2 mm - web_r)*tail_s1)*cos(tail_lean1)"
+    ],
+    "end": [
+     "tail_c1 + (web_r + (2 mm - web_r)*tail_s1)*sin(tail_lean1)",
+     "mid + (web_r + (2 mm - web_r)*tail_s1)*cos(tail_lean1)"
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "tail_c1 + (web_r + (2 mm - web_r)*tail_s1)*sin(tail_lean1)",
+      "mid + (web_r + (2 mm - web_r)*tail_s1)*cos(tail_lean1)"
+     ],
+     [
+      "(hub_d/2 - 2 mm) + 2 mm*sin(lean)",
+      "mid + 2 mm*cos(lean)"
+     ],
+     [
+      "(hub_d/2 - 2 mm) + 2 mm*sin(lean)",
+      "mid - 2 mm*cos(lean)"
+     ],
+     [
+      "tail_c1 + (web_r + (2 mm - web_r)*tail_s1)*sin(tail_lean1)",
+      "mid - (web_r + (2 mm - web_r)*tail_s1)*cos(tail_lean1)"
+     ]
+    ],
+    "closed": false
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.loft",
+   "params": {
+    "sections": [
+     {
+      "sketch": "Flat web end"
+     },
+     {
+      "sketch": "Flat web tail 1 section"
+     }
+    ],
+    "operation": "new",
+    "name": "Flat web tail 1",
+    "body_name": "Flat web tail 1"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      0,
+      0,
+      0
+     ],
+     "x_dir": [
+      0.0441551979019192,
+      0.9990246836281086,
+      0
+     ],
+     "y_dir": [
+      0,
+      0,
+      1
+     ]
+    },
+    "name": "Flat web tail 2 section"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "tail_s2",
+    "expression": "(web_d/2 - web_r)*0.525015262/((web_d/2 - web_r)*0.525015262 + (hub_d/2 - 2 mm)*0.525015262)",
+    "unit": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "tail_c2",
+    "expression": "(web_d/2)*(hub_d/2)*0.893673432/((web_d/2)*0.525015262 + (hub_d/2)*0.525015262) - web_r - (2 mm - web_r)*tail_s2"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "tail_lean2",
+    "expression": "asin((2 mm - web_r)*(1 - tail_s2)/(tail_c2 - (hub_d/2 - 2 mm)))",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "sketch.arc.center_point",
+   "params": {
+    "center": [
+     "tail_c2",
+     "mid"
+    ],
+    "start": [
+     "tail_c2 + (web_r + (2 mm - web_r)*tail_s2)*sin(tail_lean2)",
+     "mid - (web_r + (2 mm - web_r)*tail_s2)*cos(tail_lean2)"
+    ],
+    "end": [
+     "tail_c2 + (web_r + (2 mm - web_r)*tail_s2)*sin(tail_lean2)",
+     "mid + (web_r + (2 mm - web_r)*tail_s2)*cos(tail_lean2)"
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "tail_c2 + (web_r + (2 mm - web_r)*tail_s2)*sin(tail_lean2)",
+      "mid + (web_r + (2 mm - web_r)*tail_s2)*cos(tail_lean2)"
+     ],
+     [
+      "(hub_d/2 - 2 mm) + 2 mm*sin(lean)",
+      "mid + 2 mm*cos(lean)"
+     ],
+     [
+      "(hub_d/2 - 2 mm) + 2 mm*sin(lean)",
+      "mid - 2 mm*cos(lean)"
+     ],
+     [
+      "tail_c2 + (web_r + (2 mm - web_r)*tail_s2)*sin(tail_lean2)",
+      "mid - (web_r + (2 mm - web_r)*tail_s2)*cos(tail_lean2)"
+     ]
+    ],
+    "closed": false
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.loft",
+   "params": {
+    "sections": [
+     {
+      "sketch": "Flat web tail 1 section"
+     },
+     {
+      "sketch": "Flat web tail 2 section"
+     }
+    ],
+    "operation": "new",
+    "name": "Flat web tail 2",
+    "body_name": "Flat web tail 2"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      0,
+      0,
+      0
+     ],
+     "x_dir": [
+      -0.23011608183386945,
+      0.9731631871795335,
+      0
+     ],
+     "y_dir": [
+      0,
+      0,
+      1
+     ]
+    },
+    "name": "Flat web tail 3 section"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "tail_s3",
+    "expression": "(web_d/2 - web_r)*0.737323393/((web_d/2 - web_r)*0.737323393 + (hub_d/2 - 2 mm)*0.272861859)",
+    "unit": ""
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "tail_c3",
+    "expression": "(web_d/2)*(hub_d/2)*0.893673432/((web_d/2)*0.737323393 + (hub_d/2)*0.272861859) - web_r - (2 mm - web_r)*tail_s3"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "tail_lean3",
+    "expression": "asin((2 mm - web_r)*(1 - tail_s3)/(tail_c3 - (hub_d/2 - 2 mm)))",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "sketch.arc.center_point",
+   "params": {
+    "center": [
+     "tail_c3",
+     "mid"
+    ],
+    "start": [
+     "tail_c3 + (web_r + (2 mm - web_r)*tail_s3)*sin(tail_lean3)",
+     "mid - (web_r + (2 mm - web_r)*tail_s3)*cos(tail_lean3)"
+    ],
+    "end": [
+     "tail_c3 + (web_r + (2 mm - web_r)*tail_s3)*sin(tail_lean3)",
+     "mid + (web_r + (2 mm - web_r)*tail_s3)*cos(tail_lean3)"
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "tail_c3 + (web_r + (2 mm - web_r)*tail_s3)*sin(tail_lean3)",
+      "mid + (web_r + (2 mm - web_r)*tail_s3)*cos(tail_lean3)"
+     ],
+     [
+      "(hub_d/2 - 2 mm) + 2 mm*sin(lean)",
+      "mid + 2 mm*cos(lean)"
+     ],
+     [
+      "(hub_d/2 - 2 mm) + 2 mm*sin(lean)",
+      "mid - 2 mm*cos(lean)"
+     ],
+     [
+      "tail_c3 + (web_r + (2 mm - web_r)*tail_s3)*sin(tail_lean3)",
+      "mid - (web_r + (2 mm - web_r)*tail_s3)*cos(tail_lean3)"
+     ]
+    ],
+    "closed": false
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.loft",
+   "params": {
+    "sections": [
+     {
+      "sketch": "Flat web tail 2 section"
+     },
+     {
+      "sketch": "Flat web tail 3 section"
+     }
+    ],
+    "operation": "new",
+    "name": "Flat web tail 3",
+    "body_name": "Flat web tail 3"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      0,
+      0,
+      0
+     ],
+     "x_dir": [
+      -0.48692303477308846,
+      0.8734448798907494,
+      0
+     ],
+     "y_dir": [
+      0,
+      0,
+      1
+     ]
+    },
+    "name": "Flat web tail 4 section"
+   }
+  },
+  {
+   "command": "sketch.arc.center_point",
+   "params": {
+    "center": [
+     "(hub_d/2 - 2 mm)",
+     "mid"
+    ],
+    "start": [
+     "(hub_d/2 - 2 mm) + (2 mm)*sin(lean)",
+     "mid - (2 mm)*cos(lean)"
+    ],
+    "end": [
+     "(hub_d/2 - 2 mm) + (2 mm)*sin(lean)",
+     "mid + (2 mm)*cos(lean)"
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "(hub_d/2 - 2 mm) + (2 mm)*sin(lean)",
+      "mid + (2 mm)*cos(lean)"
+     ],
+     [
+      "(hub_d/2 - 2 mm) + 2 mm*sin(lean) - 1 mm",
+      "mid + 2 mm*cos(lean)"
+     ],
+     [
+      "(hub_d/2 - 2 mm) + 2 mm*sin(lean) - 1 mm",
+      "mid - 2 mm*cos(lean)"
+     ],
+     [
+      "(hub_d/2 - 2 mm) + (2 mm)*sin(lean)",
+      "mid - (2 mm)*cos(lean)"
+     ]
+    ],
+    "closed": false
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.loft",
+   "params": {
+    "sections": [
+     {
+      "sketch": "Flat web tail 3 section"
+     },
+     {
+      "sketch": "Flat web tail 4 section"
+     }
+    ],
+    "operation": "new",
+    "name": "Flat web tail 4",
+    "body_name": "Flat web tail 4"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      0,
+      0,
+      0
+     ],
+     "x_dir": [
+      0.5976251469755212,
+      0.8017756442437539,
+      0
+     ],
+     "y_dir": [
+      0,
+      0,
+      1
+     ]
+    },
+    "name": "Ridge profile"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "hub_d/2 - 1 mm",
+      "mid - spoke_h/2"
+     ],
+     [
+      "hub_d/2",
+      "mid - spoke_h/2"
+     ],
+     [
+      "hub_d/2 + mid",
+      "mid"
+     ],
+     [
+      "hub_d/2",
+      "mid + spoke_h/2"
+     ],
+     [
+      "hub_d/2 - 1 mm",
+      "mid + spoke_h/2"
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.revolve",
+   "params": {
+    "axis": "Z",
+    "angle": "spoke_span",
+    "operation": "new",
+    "name": "Ridge",
+    "body_name": "Ridge"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      0,
+      0,
+      0
+     ],
+     "x_dir": [
+      0.5976251469755212,
+      0.8017756442437539,
+      0
+     ],
+     "y_dir": [
+      0,
+      0,
+      1
+     ]
+    },
+    "name": "Ridge end"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "hub_d/2",
+      "mid - spoke_h/2"
+     ],
+     [
+      "hub_d/2 + mid",
+      "mid"
+     ],
+     [
+      "hub_d/2",
+      "mid + spoke_h/2"
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XZ",
+    "name": "Ridge foot",
+    "offset": "hub_d/2"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "0",
+      "-(mid - 1.5 mm)"
+     ],
+     [
+      "-1.5 mm",
+      "-mid"
+     ],
+     [
+      "0",
+      "-(mid + 1.5 mm)"
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.loft",
+   "params": {
+    "sections": [
+     {
+      "sketch": "Ridge end"
+     },
+     {
+      "sketch": "Ridge foot"
+     }
+    ],
+    "operation": "new",
+    "name": "Ridge tail",
+    "body_name": "Ridge tail"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Element",
+    "tools": [
+     "Arc",
+     "Spoke",
+     "Spoke (2)",
+     "Spoke (3)",
+     "Spoke (4)",
+     "Spoke (5)",
+     "Flat web",
+     "Flat web tail 1",
+     "Flat web tail 2",
+     "Flat web tail 3",
+     "Flat web tail 4",
+     "Ridge",
+     "Ridge tail"
+    ],
+    "operation": "join",
+    "name": "Body"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "hinge_out",
+    "height": "half_h + squash + 1 mm",
+    "base": [
+     "0",
+     "0",
+     "-1 mm"
+    ],
+    "axis": "Z",
+    "operation": "cut",
+    "name": "Hinge ring clearance"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Hinge opening outline",
+    "offset": "-5 mm"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "30 mm*cos(hinge_a0)",
+      "30 mm*sin(hinge_a0)"
+     ],
+     [
+      "0",
+      "0"
+     ],
+     [
+      "30 mm*cos(hinge_a1)",
+      "30 mm*sin(hinge_a1)"
+     ],
+     [
+      "-30 mm",
+      "30 mm"
+     ],
+     [
+      "-30 mm",
+      "-30 mm"
+     ],
+     [
+      "30 mm",
+      "-30 mm"
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": "25 mm",
+    "operation": "new",
+    "name": "Hinge opening",
+    "body_name": "Opening"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "hinge_in",
+    "height": "40 mm",
+    "base": [
+     "0",
+     "0",
+     "-20 mm"
+    ],
+    "operation": "cut",
+    "targets": [
+     "Opening"
+    ],
+    "name": "Hinge opening ring"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Element",
+    "tools": [
+     "Opening"
+    ],
+    "operation": "cut",
+    "name": "Hinge opening cut"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "tube_d",
+    "height": "27 mm",
+    "base": [
+     "0",
+     "0",
+     "-1 mm"
+    ],
+    "axis": "Z",
+    "operation": "cut",
+    "name": "Tube hole"
+   }
+  },
+  {
+   "command": "solid.cone",
+   "params": {
+    "diameter": "tube_d + 2*tube_chamfer",
+    "top_diameter": "tube_d",
+    "height": "tube_chamfer",
+    "base": [
+     "0",
+     "0",
+     "half_h + squash"
+    ],
+    "axis": "Z",
+    "operation": "cut",
+    "name": "Tube mouth lower"
+   }
+  },
+  {
+   "command": "solid.cone",
+   "params": {
+    "diameter": "tube_d",
+    "top_diameter": "tube_d + 2*tube_chamfer",
+    "height": "tube_chamfer",
+    "base": [
+     "0",
+     "0",
+     "half_h + squash + half_h - tube_chamfer"
+    ],
+    "axis": "Z",
+    "operation": "cut",
+    "name": "Tube mouth upper"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Finger slot outline",
+    "offset": "-10 mm"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "arc_d/2 - 5 mm",
+      "-finger_t/2"
+     ],
+     [
+      "arc_d/2 + 5 mm",
+      "-finger_t/2"
+     ],
+     [
+      "arc_d/2 + 5 mm",
+      "finger_t/2"
+     ],
+     [
+      "arc_d/2 - 5 mm",
+      "finger_t/2"
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": "40 mm",
+    "operation": "cut",
+    "name": "Finger slot"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "pin_d",
+    "height": "22 mm",
+    "base": [
+     "pin_r*cos(pin_a1)",
+     "pin_r*sin(pin_a1)",
+     "-1 mm"
+    ],
+    "axis": "Z",
+    "operation": "cut",
+    "name": "Pin hole 1"
+   }
+  },
+  {
+   "command": "solid.cone",
+   "params": {
+    "diameter": "pin_d + 2*pin_chamfer",
+    "top_diameter": "pin_d",
+    "height": "pin_chamfer",
+    "base": [
+     "pin_r*cos(pin_a1)",
+     "pin_r*sin(pin_a1)",
+     "0"
+    ],
+    "axis": "Z",
+    "operation": "cut",
+    "name": "Pin mouth bottom 1"
+   }
+  },
+  {
+   "command": "solid.cone",
+   "params": {
+    "diameter": "pin_d",
+    "top_diameter": "pin_d + 2*pin_chamfer",
+    "height": "pin_chamfer",
+    "base": [
+     "pin_r*cos(pin_a1)",
+     "pin_r*sin(pin_a1)",
+     "hub_h - pin_chamfer"
+    ],
+    "axis": "Z",
+    "operation": "cut",
+    "name": "Pin mouth top 1"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "pin_d",
+    "height": "22 mm",
+    "base": [
+     "pin_r*cos(pin_a2)",
+     "pin_r*sin(pin_a2)",
+     "-1 mm"
+    ],
+    "axis": "Z",
+    "operation": "cut",
+    "name": "Pin hole 2"
+   }
+  },
+  {
+   "command": "solid.cone",
+   "params": {
+    "diameter": "pin_d + 2*pin_chamfer",
+    "top_diameter": "pin_d",
+    "height": "pin_chamfer",
+    "base": [
+     "pin_r*cos(pin_a2)",
+     "pin_r*sin(pin_a2)",
+     "0"
+    ],
+    "axis": "Z",
+    "operation": "cut",
+    "name": "Pin mouth bottom 2"
+   }
+  },
+  {
+   "command": "solid.cone",
+   "params": {
+    "diameter": "pin_d",
+    "top_diameter": "pin_d + 2*pin_chamfer",
+    "height": "pin_chamfer",
+    "base": [
+     "pin_r*cos(pin_a2)",
+     "pin_r*sin(pin_a2)",
+     "hub_h - pin_chamfer"
+    ],
+    "axis": "Z",
+    "operation": "cut",
+    "name": "Pin mouth top 2"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "glue_z",
+    "expression": "hub_h - half_h/2"
+   }
+  },
+  {
+   "command": "solid.torus",
+   "params": {
+    "major": "tube_d/2 - glue_r + glue_depth",
+    "minor": "glue_r",
+    "center": [
+     "0",
+     "0",
+     "glue_z"
+    ],
+    "operation": "cut",
+    "name": "Glue groove"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "glue_hole_d",
+    "height": "hinge_in/2 + 0.2 mm",
+    "base": [
+     "0",
+     "0",
+     "glue_z"
+    ],
+    "axis": [
+     0.895323401834578,
+     -0.4454166657494517,
+     0
+    ],
+    "operation": "cut",
+    "name": "Glue hole 1"
+   }
+  },
+  {
+   "command": "solid.cone",
+   "params": {
+    "diameter": "glue_hole_d",
+    "top_diameter": "glue_hole_d + 2*pin_chamfer",
+    "height": "1 mm",
+    "base": [
+     "(hinge_in/2 - 1 mm)*0.8953234018",
+     "(hinge_in/2 - 1 mm)*-0.4454166657",
+     "glue_z"
+    ],
+    "axis": [
+     0.895323401834578,
+     -0.4454166657494517,
+     0
+    ],
+    "operation": "cut",
+    "name": "Glue mouth 1"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "glue_hole_d",
+    "height": "hinge_in/2 + 0.2 mm",
+    "base": [
+     "0",
+     "0",
+     "glue_z"
+    ],
+    "axis": [
+     -0.895323401834578,
+     0.44541666574945155,
+     0
+    ],
+    "operation": "cut",
+    "name": "Glue hole 2"
+   }
+  },
+  {
+   "command": "solid.cone",
+   "params": {
+    "diameter": "glue_hole_d",
+    "top_diameter": "glue_hole_d + 2*pin_chamfer",
+    "height": "1 mm",
+    "base": [
+     "(hinge_in/2 - 1 mm)*-0.8953234018",
+     "(hinge_in/2 - 1 mm)*0.4454166657",
+     "glue_z"
+    ],
+    "axis": [
+     -0.895323401834578,
+     0.44541666574945155,
+     0
+    ],
+    "operation": "cut",
+    "name": "Glue mouth 2"
+   }
+  },
+  {
+   "command": "solid.mirror",
+   "params": {
+    "bodies": [
+     "Element"
+    ],
+    "plane": "XZ",
+    "name": "Mirror to the right half"
+   }
+  },
+  {
+   "command": "solid.remove",
+   "params": {
+    "bodies": [
+     "Element"
+    ],
+    "name": "Drop the left-handed original"
+   }
+  }
+ ]
+}

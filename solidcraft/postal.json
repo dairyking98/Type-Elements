@@ -1,0 +1,892 @@
+{
+ "commands": [
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "core_id",
+    "expression": "3.175 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "core_id_offset",
+    "expression": "0.2 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shaft_d",
+    "expression": "core_id + core_id_offset"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "wall",
+    "expression": "1.5 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "wall_chamfer",
+    "expression": "0.5 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "element_d",
+    "expression": "32.8 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "element_h",
+    "expression": "17.4 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "clip_h",
+    "expression": "3 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "clip_od",
+    "expression": "shaft_d + 2*wall"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "core_bottom",
+    "expression": "1 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "roof_offset",
+    "expression": "0.5 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "speed_hole_id",
+    "expression": "5.2 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "speed_hole_radial",
+    "expression": "10.3 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pin_w",
+    "expression": "2.7 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pin_l",
+    "expression": "3.6 mm"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Wheel outline"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "0",
+     "0"
+    ],
+    "diameter": "element_d"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": "element_h",
+    "operation": "new",
+    "name": "Wheel",
+    "body_name": "Element"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "clip_od",
+    "height": "clip_h",
+    "base": [
+     "0",
+     "0",
+     "element_h"
+    ],
+    "axis": "Z",
+    "operation": "join",
+    "name": "Clip collar"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XZ",
+    "name": "Hollow profile"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "shaft_d/2 + wall",
+      "-(wall + wall_chamfer + core_bottom)"
+     ],
+     [
+      "shaft_d/2 + wall",
+      "-(element_h - wall - wall_chamfer)"
+     ],
+     [
+      "shaft_d/2 + wall + wall_chamfer",
+      "-(element_h - wall)"
+     ],
+     [
+      "(shaft_d + element_d)/4",
+      "-(element_h - wall + roof_offset)"
+     ],
+     [
+      "element_d/2 - wall - wall_chamfer",
+      "-(element_h - wall)"
+     ],
+     [
+      "element_d/2 - wall",
+      "-(element_h - wall - wall_chamfer)"
+     ],
+     [
+      "element_d/2 - wall",
+      "-(wall + wall_chamfer)"
+     ],
+     [
+      "element_d/2 - wall - wall_chamfer",
+      "-(wall)"
+     ],
+     [
+      "shaft_d/2 + wall + wall_chamfer",
+      "-(wall + core_bottom)"
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.revolve",
+   "params": {
+    "axis": "Z",
+    "operation": "cut",
+    "name": "Hollow"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pin_r",
+    "expression": "11.5 mm"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XZ",
+    "name": "Bottom slope profile"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "0",
+      "-(-1 mm)"
+     ],
+     [
+      "0",
+      "-(core_bottom)"
+     ],
+     [
+      "shaft_d/2 + wall + wall_chamfer",
+      "-(core_bottom)"
+     ],
+     [
+      "element_d/2 - wall - wall_chamfer",
+      "-(-0.01 mm)"
+     ],
+     [
+      "element_d/2 - wall - wall_chamfer + 5 mm",
+      "-(-0.01 mm)"
+     ],
+     [
+      "element_d/2 - wall - wall_chamfer + 5 mm",
+      "-(-1 mm)"
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.revolve",
+   "params": {
+    "axis": "Z",
+    "operation": "cut",
+    "name": "Bottom slope"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Speed hole centres",
+    "offset": "-1 mm"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "speed_hole_radial*cos(45 deg)",
+     "speed_hole_radial*sin(45 deg)"
+    ],
+    "diameter": "speed_hole_id"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "speed_hole_radial*cos(90 deg)",
+     "speed_hole_radial*sin(90 deg)"
+    ],
+    "diameter": "speed_hole_id"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "speed_hole_radial*cos(135 deg)",
+     "speed_hole_radial*sin(135 deg)"
+    ],
+    "diameter": "speed_hole_id"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "speed_hole_radial*cos(180 deg)",
+     "speed_hole_radial*sin(180 deg)"
+    ],
+    "diameter": "speed_hole_id"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "speed_hole_radial*cos(225 deg)",
+     "speed_hole_radial*sin(225 deg)"
+    ],
+    "diameter": "speed_hole_id"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "speed_hole_radial*cos(270 deg)",
+     "speed_hole_radial*sin(270 deg)"
+    ],
+    "diameter": "speed_hole_id"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "speed_hole_radial*cos(315 deg)",
+     "speed_hole_radial*sin(315 deg)"
+    ],
+    "diameter": "speed_hole_id"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": "element_h + 2 mm",
+    "operation": "cut",
+    "name": "Speed holes"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Speed hole over pin",
+    "offset": "element_h/2"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "speed_hole_radial",
+     "0"
+    ],
+    "diameter": "speed_hole_id"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": "element_h",
+    "operation": "cut",
+    "name": "Speed hole (pin side, from mid-height)"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Drive pin outline",
+    "offset": "-0.01 mm"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "pin_r - pin_l/2",
+      "-pin_w/2"
+     ],
+     [
+      "pin_r + pin_l/2",
+      "-pin_w/2"
+     ],
+     [
+      "pin_r + pin_l/2",
+      "pin_w/2"
+     ],
+     [
+      "pin_r - pin_l/2",
+      "pin_w/2"
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": "5 mm + 0.01 mm",
+    "operation": "cut",
+    "name": "Drive pin"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "core_contact",
+    "expression": "4 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "core_chamfer",
+    "expression": "0.5 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "groove_d",
+    "expression": "0.6 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "core_sec_offset",
+    "expression": "0.31 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "web_w",
+    "expression": "2 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "web_l",
+    "expression": "7 mm"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "shaft_d",
+    "height": "element_h + clip_h + 2 mm",
+    "base": [
+     "0",
+     "0",
+     "-1 mm"
+    ],
+    "axis": "Z",
+    "operation": "cut",
+    "name": "Core bore"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XZ",
+    "name": "Core relief profile"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "0",
+      "-(core_bottom + core_contact)"
+     ],
+     [
+      "0",
+      "-(element_h + clip_h)"
+     ],
+     [
+      "shaft_d/2 + core_sec_offset",
+      "-(element_h + clip_h)"
+     ],
+     [
+      "shaft_d/2 + core_sec_offset",
+      "-(element_h)"
+     ],
+     [
+      "shaft_d/2",
+      "-(element_h - core_sec_offset)"
+     ],
+     [
+      "shaft_d/2",
+      "-(element_h - core_contact)"
+     ],
+     [
+      "shaft_d/2 + core_sec_offset",
+      "-(element_h - core_contact - core_sec_offset)"
+     ],
+     [
+      "shaft_d/2 + core_sec_offset",
+      "-(core_bottom + core_contact + core_sec_offset)"
+     ],
+     [
+      "shaft_d/2",
+      "-(core_bottom + core_contact)"
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.revolve",
+   "params": {
+    "axis": "Z",
+    "operation": "cut",
+    "name": "Core relief"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XZ",
+    "name": "Core chamfer bottom profile"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "0",
+      "-(core_bottom - 0.01 mm)"
+     ],
+     [
+      "shaft_d/2 + core_chamfer",
+      "-(core_bottom - 0.01 mm)"
+     ],
+     [
+      "shaft_d/2",
+      "-(core_bottom + core_chamfer)"
+     ],
+     [
+      "0",
+      "-(core_bottom + core_chamfer)"
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.revolve",
+   "params": {
+    "axis": "Z",
+    "operation": "cut",
+    "name": "Core chamfer bottom"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XZ",
+    "name": "Core chamfer top profile"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "0",
+      "-(element_h + clip_h + 0.01 mm)"
+     ],
+     [
+      "shaft_d/2 + core_sec_offset/4 + core_chamfer",
+      "-(element_h + clip_h + 0.01 mm)"
+     ],
+     [
+      "shaft_d/2 + core_sec_offset/4",
+      "-(element_h + clip_h - core_chamfer)"
+     ],
+     [
+      "0",
+      "-(element_h + clip_h - core_chamfer)"
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.revolve",
+   "params": {
+    "axis": "Z",
+    "operation": "cut",
+    "name": "Core chamfer top"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "web_z",
+    "expression": "core_bottom + (element_h - (core_bottom))/2 - web_l/2"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "Core web outline"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "-web_w/2",
+      "web_z + web_w/2"
+     ],
+     [
+      "web_w/2",
+      "web_z + web_w/2"
+     ],
+     [
+      "web_w/2",
+      "web_z + web_l - web_w/2"
+     ],
+     [
+      "-web_w/2",
+      "web_z + web_l - web_w/2"
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "0",
+     "web_z + web_w/2"
+    ],
+    "diameter": "web_w"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "0",
+     "web_z + web_l - web_w/2"
+    ],
+    "diameter": "web_w"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": "5 mm",
+    "operation": "cut",
+    "name": "Core web"
+   }
+  },
+  {
+   "command": "solid.pattern.circular",
+   "params": {
+    "features": [
+     "Core web"
+    ],
+    "axis": "Z",
+    "count": 3,
+    "name": "Core webs"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "wire_od",
+    "expression": "0.554 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "clip_bite",
+    "expression": "0.7 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "clip_opening",
+    "expression": "1 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "bite_x",
+    "expression": "clip_bite + wall"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "Wire bite outline"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "bite_a3",
+    "expression": "atan2(((wire_od/2) - (clip_opening)), ((wire_od/2) - (bite_x))) - acos(((0 mm) - (wire_od/2))/sqrt(((wire_od/2) - (bite_x))*((wire_od/2) - (bite_x)) + ((wire_od/2) - (clip_opening))*((wire_od/2) - (clip_opening))))",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "bite_a4",
+    "expression": "atan2(((0 mm) - (wire_od/2)), ((bite_x + 0.01 mm) - (wire_od/2))) - acos(((wire_od/2) - (0 mm))/sqrt(((bite_x + 0.01 mm) - (wire_od/2))*((bite_x + 0.01 mm) - (wire_od/2)) + ((0 mm) - (wire_od/2))*((0 mm) - (wire_od/2))))",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "-(shaft_d/2 - clip_bite) - (bite_x + 0.01 mm)",
+      "element_h + (clip_opening)"
+     ],
+     [
+      "-(shaft_d/2 - clip_bite) - (bite_x)",
+      "element_h + (clip_opening)"
+     ],
+     [
+      "-(shaft_d/2 - clip_bite) - (wire_od/2 + (wire_od/2)*cos(bite_a3))",
+      "element_h + (wire_od/2 + (wire_od/2)*sin(bite_a3))"
+     ],
+     [
+      "-(shaft_d/2 - clip_bite) - (wire_od/2 + (wire_od/2)*cos(bite_a4))",
+      "element_h + (wire_od/2 + (wire_od/2)*sin(bite_a4))"
+     ],
+     [
+      "-(shaft_d/2 - clip_bite) - (bite_x + 0.01 mm)",
+      "element_h + (0 mm)"
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "-(shaft_d/2 - clip_bite) - (wire_od/2)",
+     "element_h + (wire_od/2)"
+    ],
+    "diameter": "2*(wire_od/2)"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": "clip_od + 1 mm",
+    "operation": "cut",
+    "name": "Wire bite",
+    "direction": "symmetric"
+   }
+  },
+  {
+   "command": "solid.coil",
+   "params": {
+    "diameter": "shaft_d",
+    "section": "circular",
+    "section_size": "groove_d",
+    "section_position": "center",
+    "height": "element_h + clip_h + 0.02 mm",
+    "revolutions": "(element_h + clip_h - (core_bottom) + 0.02 mm)/(3.14159265358979*shaft_d)",
+    "base": [
+     "0",
+     "0",
+     "-0.01 mm"
+    ],
+    "axis": "Z",
+    "start_angle": "0 deg",
+    "clockwise": false,
+    "operation": "cut",
+    "name": "Core groove A"
+   }
+  },
+  {
+   "command": "solid.pattern.circular",
+   "params": {
+    "features": [
+     "Core groove A"
+    ],
+    "axis": "Z",
+    "count": 8,
+    "name": "Core groove As"
+   }
+  },
+  {
+   "command": "solid.coil",
+   "params": {
+    "diameter": "shaft_d",
+    "section": "circular",
+    "section_size": "groove_d",
+    "section_position": "center",
+    "height": "element_h + clip_h + 0.02 mm",
+    "revolutions": "(element_h + clip_h - (core_bottom) + 0.02 mm)/(3.14159265358979*shaft_d)",
+    "base": [
+     "0",
+     "0",
+     "-0.01 mm"
+    ],
+    "axis": "Z",
+    "start_angle": "22.5 deg",
+    "clockwise": true,
+    "operation": "cut",
+    "name": "Core groove B"
+   }
+  },
+  {
+   "command": "solid.pattern.circular",
+   "params": {
+    "features": [
+     "Core groove B"
+    ],
+    "axis": "Z",
+    "count": 8,
+    "name": "Core groove Bs"
+   }
+  }
+ ]
+}

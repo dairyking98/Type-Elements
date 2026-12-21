@@ -1,0 +1,1395 @@
+{
+ "commands": [
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "element_d",
+    "expression": "31.9 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "element_h",
+    "expression": "18 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shaft_d",
+    "expression": "3.4 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shell",
+    "expression": "1 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "sink_d",
+    "expression": "23.4 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "top_sink",
+    "expression": "0.7 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "bottom_sink",
+    "expression": "0.5 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pin_d",
+    "expression": "2.5 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pin_r",
+    "expression": "4.813 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "indicator_d",
+    "expression": "2.2 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "speed_hole_d",
+    "expression": "6.1 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "speed_hole_r",
+    "expression": "10.801 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "hole_d",
+    "expression": "1.8 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "hole_depth",
+    "expression": "2.4 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "hole_chamfer",
+    "expression": "0.3 mm"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "element_d",
+    "height": "element_h",
+    "base": [
+     "0",
+     "0",
+     "0"
+    ],
+    "axis": "Z",
+    "operation": "new",
+    "name": "Body",
+    "body_name": "Element"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "sink_d",
+    "height": "top_sink + 1 mm",
+    "base": [
+     "0",
+     "0",
+     "element_h - top_sink"
+    ],
+    "axis": "Z",
+    "operation": "cut",
+    "name": "Top countersink"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "sink_d",
+    "height": "bottom_sink + 1 mm",
+    "base": [
+     "0",
+     "0",
+     "-1 mm"
+    ],
+    "axis": "Z",
+    "operation": "cut",
+    "name": "Bottom countersink"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "core_contact",
+    "expression": "4 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "core_chamfer",
+    "expression": "0.5 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "groove_d",
+    "expression": "0.6 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "core_sec_offset",
+    "expression": "0.301 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "web_w",
+    "expression": "2 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "web_l",
+    "expression": "6 mm"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "shaft_d",
+    "height": "element_h - top_sink + 2 mm",
+    "base": [
+     "0",
+     "0",
+     "-1 mm"
+    ],
+    "axis": "Z",
+    "operation": "cut",
+    "name": "Core bore"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XZ",
+    "name": "Core relief profile"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "0",
+      "-(bottom_sink + core_contact)"
+     ],
+     [
+      "0",
+      "-(element_h - top_sink)"
+     ],
+     [
+      "shaft_d/2 + core_sec_offset",
+      "-(element_h - top_sink)"
+     ],
+     [
+      "shaft_d/2",
+      "-(element_h - top_sink - core_sec_offset)"
+     ],
+     [
+      "shaft_d/2",
+      "-(element_h - top_sink - core_contact)"
+     ],
+     [
+      "shaft_d/2 + core_sec_offset",
+      "-(element_h - top_sink - core_contact - core_sec_offset)"
+     ],
+     [
+      "shaft_d/2 + core_sec_offset",
+      "-(bottom_sink + core_contact + core_sec_offset)"
+     ],
+     [
+      "shaft_d/2",
+      "-(bottom_sink + core_contact)"
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.revolve",
+   "params": {
+    "axis": "Z",
+    "operation": "cut",
+    "name": "Core relief"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XZ",
+    "name": "Core chamfer bottom profile"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "0",
+      "-(bottom_sink - 0.01 mm)"
+     ],
+     [
+      "shaft_d/2 + core_chamfer",
+      "-(bottom_sink - 0.01 mm)"
+     ],
+     [
+      "shaft_d/2",
+      "-(bottom_sink + core_chamfer)"
+     ],
+     [
+      "0",
+      "-(bottom_sink + core_chamfer)"
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.revolve",
+   "params": {
+    "axis": "Z",
+    "operation": "cut",
+    "name": "Core chamfer bottom"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XZ",
+    "name": "Core chamfer top profile"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "0",
+      "-(element_h - top_sink + 0.01 mm)"
+     ],
+     [
+      "shaft_d/2 + core_sec_offset/4 + core_chamfer",
+      "-(element_h - top_sink + 0.01 mm)"
+     ],
+     [
+      "shaft_d/2 + core_sec_offset/4",
+      "-(element_h - top_sink - core_chamfer)"
+     ],
+     [
+      "0",
+      "-(element_h - top_sink - core_chamfer)"
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.revolve",
+   "params": {
+    "axis": "Z",
+    "operation": "cut",
+    "name": "Core chamfer top"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "web_z",
+    "expression": "bottom_sink + (element_h - top_sink - (bottom_sink))/2 - web_l/2"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "Core web outline"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "-web_w/2",
+      "web_z + web_w/2"
+     ],
+     [
+      "web_w/2",
+      "web_z + web_w/2"
+     ],
+     [
+      "web_w/2",
+      "web_z + web_l - web_w/2"
+     ],
+     [
+      "-web_w/2",
+      "web_z + web_l - web_w/2"
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "0",
+     "web_z + web_w/2"
+    ],
+    "diameter": "web_w"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "0",
+     "web_z + web_l - web_w/2"
+    ],
+    "diameter": "web_w"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": "5 mm",
+    "operation": "cut",
+    "name": "Core web"
+   }
+  },
+  {
+   "command": "solid.pattern.circular",
+   "params": {
+    "features": [
+     "Core web"
+    ],
+    "axis": "Z",
+    "count": 3,
+    "name": "Core webs"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "roof_drop",
+    "expression": "(sink_d/2 - (shaft_d/2 + shell + core_sec_offset))/(sink_d/2)*1 mm"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XZ",
+    "name": "Hollow profile"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "shaft_d/2 + shell + core_sec_offset",
+      "-(bottom_sink + shell + 1.5 mm)"
+     ],
+     [
+      "shaft_d/2 + shell + core_sec_offset",
+      "-(element_h - top_sink - shell - 1 mm - roof_drop)"
+     ],
+     [
+      "shaft_d/2 + shell + core_sec_offset + 1 mm",
+      "-(element_h - top_sink - shell - roof_drop)"
+     ],
+     [
+      "element_d/2 - shell - 1 mm",
+      "-(element_h - top_sink - shell)"
+     ],
+     [
+      "element_d/2 - shell",
+      "-(element_h - top_sink - shell - 1 mm)"
+     ],
+     [
+      "element_d/2 - shell",
+      "-(bottom_sink + shell + 1.5 mm)"
+     ],
+     [
+      "element_d/2 - shell - 1 mm",
+      "-(bottom_sink + shell + 0.5 mm)"
+     ],
+     [
+      "((element_d/2 - shell) + (shaft_d/2 + shell + core_sec_offset))/2",
+      "-(bottom_sink + shell)"
+     ],
+     [
+      "shaft_d/2 + shell + core_sec_offset + 1 mm",
+      "-(bottom_sink + shell + 0.5 mm)"
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.revolve",
+   "params": {
+    "axis": "Z",
+    "operation": "cut",
+    "name": "Hollow"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "pin_d",
+    "height": "element_h + 2 mm",
+    "base": [
+     "0",
+     "pin_r",
+     "-1 mm"
+    ],
+    "axis": "Z",
+    "operation": "cut",
+    "name": "Positioner pin hole 1"
+   }
+  },
+  {
+   "command": "solid.cone",
+   "params": {
+    "diameter": "pin_d + 1 mm",
+    "top_diameter": "pin_d",
+    "height": "2 mm",
+    "base": [
+     "0",
+     "pin_r",
+     "element_h - top_sink - shell - 2.001 mm"
+    ],
+    "axis": "Z",
+    "operation": "cut",
+    "name": "Positioner pin mouth 1"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "pin_d",
+    "height": "element_h + 2 mm",
+    "base": [
+     "0",
+     "-pin_r",
+     "-1 mm"
+    ],
+    "axis": "Z",
+    "operation": "cut",
+    "name": "Positioner pin hole 2"
+   }
+  },
+  {
+   "command": "solid.cone",
+   "params": {
+    "diameter": "pin_d + 1 mm",
+    "top_diameter": "pin_d",
+    "height": "2 mm",
+    "base": [
+     "0",
+     "-pin_r",
+     "element_h - top_sink - shell - 2.001 mm"
+    ],
+    "axis": "Z",
+    "operation": "cut",
+    "name": "Positioner pin mouth 2"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Speed hole centres",
+    "offset": "-1 mm"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "speed_hole_r*cos(22.5 deg)",
+     "speed_hole_r*sin(22.5 deg)"
+    ],
+    "diameter": "speed_hole_d"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "speed_hole_r*cos(67.5 deg)",
+     "speed_hole_r*sin(67.5 deg)"
+    ],
+    "diameter": "speed_hole_d"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "speed_hole_r*cos(112.5 deg)",
+     "speed_hole_r*sin(112.5 deg)"
+    ],
+    "diameter": "speed_hole_d"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "speed_hole_r*cos(157.5 deg)",
+     "speed_hole_r*sin(157.5 deg)"
+    ],
+    "diameter": "speed_hole_d"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "speed_hole_r*cos(202.5 deg)",
+     "speed_hole_r*sin(202.5 deg)"
+    ],
+    "diameter": "speed_hole_d"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "speed_hole_r*cos(247.5 deg)",
+     "speed_hole_r*sin(247.5 deg)"
+    ],
+    "diameter": "speed_hole_d"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "speed_hole_r*cos(292.5 deg)",
+     "speed_hole_r*sin(292.5 deg)"
+    ],
+    "diameter": "speed_hole_d"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "speed_hole_r*cos(337.5 deg)",
+     "speed_hole_r*sin(337.5 deg)"
+    ],
+    "diameter": "speed_hole_d"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": "element_h + 2 mm",
+    "operation": "cut",
+    "name": "Speed holes"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "indicator_d",
+    "height": "5 mm",
+    "base": [
+     "element_d/2 - shell - indicator_d/2",
+     "0",
+     "element_h - top_sink - shell - 1.001 mm"
+    ],
+    "axis": "Z",
+    "operation": "cut",
+    "name": "Indicator hole"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "hole_ball_r",
+    "expression": "element_d/2 - hole_depth + hole_d/2"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "hole_z1",
+    "expression": "13.19 mm"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      "0",
+      "0",
+      "hole_z1"
+     ],
+     "x_dir": [
+      0.9937122098932426,
+      -0.11196447610330786,
+      0
+     ],
+     "y_dir": [
+      0,
+      0,
+      1
+     ]
+    },
+    "name": "Alignment hole outline 1"
+   }
+  },
+  {
+   "command": "sketch.arc.center_point",
+   "params": {
+    "center": [
+     "hole_ball_r",
+     "0"
+    ],
+    "start": [
+     "hole_ball_r",
+     "hole_d/2"
+    ],
+    "end": [
+     "hole_ball_r - hole_d/2",
+     "0"
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "hole_ball_r - hole_d/2",
+      "0"
+     ],
+     [
+      "element_d/2 + 1 mm",
+      "0"
+     ],
+     [
+      "element_d/2 + 1 mm",
+      "hole_d/2"
+     ],
+     [
+      "hole_ball_r",
+      "hole_d/2"
+     ]
+    ],
+    "closed": false
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.revolve",
+   "params": {
+    "axis": {
+     "origin": [
+      "0",
+      "0",
+      "hole_z1"
+     ],
+     "dir": [
+      0.9937122098932426,
+      -0.11196447610330786,
+      0
+     ]
+    },
+    "operation": "cut",
+    "name": "Alignment hole 1"
+   }
+  },
+  {
+   "command": "solid.pattern.circular",
+   "params": {
+    "features": [
+     "Alignment hole 1"
+    ],
+    "axis": "Z",
+    "count": 28,
+    "name": "Alignment holes 1"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      "(element_d/2 - hole_chamfer - 0.1 mm)*0.9937122099",
+      "(element_d/2 - hole_chamfer - 0.1 mm)*-0.1119644761",
+      "hole_z1"
+     ],
+     "x_dir": [
+      0.11196447610330786,
+      0.9937122098932426,
+      0
+     ],
+     "y_dir": [
+      0,
+      0,
+      1
+     ]
+    },
+    "name": "Mouth in 1"
+   }
+  },
+  {
+   "command": "sketch.ellipse",
+   "params": {
+    "center": [
+     "0",
+     "0"
+    ],
+    "major": [
+     "0",
+     "hole_d/2 - 0.005 mm"
+    ],
+    "minor_radius": "hole_d/2 - 0.1 mm"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      "(element_d/2 + hole_chamfer)*0.9937122099",
+      "(element_d/2 + hole_chamfer)*-0.1119644761",
+      "hole_z1"
+     ],
+     "x_dir": [
+      0.11196447610330786,
+      0.9937122098932426,
+      0
+     ],
+     "y_dir": [
+      0,
+      0,
+      1
+     ]
+    },
+    "name": "Mouth out 1"
+   }
+  },
+  {
+   "command": "sketch.ellipse",
+   "params": {
+    "center": [
+     "0",
+     "0"
+    ],
+    "major": [
+     "hole_d/2 + 2*hole_chamfer",
+     "0"
+    ],
+    "minor_radius": "hole_d/2 - 0.005 mm"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.loft",
+   "params": {
+    "sections": [
+     {
+      "sketch": "Mouth in 1"
+     },
+     {
+      "sketch": "Mouth out 1"
+     }
+    ],
+    "operation": "cut",
+    "name": "Alignment hole mouth 1"
+   }
+  },
+  {
+   "command": "solid.pattern.circular",
+   "params": {
+    "features": [
+     "Alignment hole mouth 1"
+    ],
+    "axis": "Z",
+    "count": 28,
+    "name": "Alignment hole mouths 1"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "hole_z2",
+    "expression": "7 mm"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      "0",
+      "0",
+      "hole_z2"
+     ],
+     "x_dir": [
+      0.9937122098932426,
+      -0.11196447610330786,
+      0
+     ],
+     "y_dir": [
+      0,
+      0,
+      1
+     ]
+    },
+    "name": "Alignment hole outline 2"
+   }
+  },
+  {
+   "command": "sketch.arc.center_point",
+   "params": {
+    "center": [
+     "hole_ball_r",
+     "0"
+    ],
+    "start": [
+     "hole_ball_r",
+     "hole_d/2"
+    ],
+    "end": [
+     "hole_ball_r - hole_d/2",
+     "0"
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "hole_ball_r - hole_d/2",
+      "0"
+     ],
+     [
+      "element_d/2 + 1 mm",
+      "0"
+     ],
+     [
+      "element_d/2 + 1 mm",
+      "hole_d/2"
+     ],
+     [
+      "hole_ball_r",
+      "hole_d/2"
+     ]
+    ],
+    "closed": false
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.revolve",
+   "params": {
+    "axis": {
+     "origin": [
+      "0",
+      "0",
+      "hole_z2"
+     ],
+     "dir": [
+      0.9937122098932426,
+      -0.11196447610330786,
+      0
+     ]
+    },
+    "operation": "cut",
+    "name": "Alignment hole 2"
+   }
+  },
+  {
+   "command": "solid.pattern.circular",
+   "params": {
+    "features": [
+     "Alignment hole 2"
+    ],
+    "axis": "Z",
+    "count": 28,
+    "name": "Alignment holes 2"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      "(element_d/2 - hole_chamfer - 0.1 mm)*0.9937122099",
+      "(element_d/2 - hole_chamfer - 0.1 mm)*-0.1119644761",
+      "hole_z2"
+     ],
+     "x_dir": [
+      0.11196447610330786,
+      0.9937122098932426,
+      0
+     ],
+     "y_dir": [
+      0,
+      0,
+      1
+     ]
+    },
+    "name": "Mouth in 2"
+   }
+  },
+  {
+   "command": "sketch.ellipse",
+   "params": {
+    "center": [
+     "0",
+     "0"
+    ],
+    "major": [
+     "0",
+     "hole_d/2 - 0.005 mm"
+    ],
+    "minor_radius": "hole_d/2 - 0.1 mm"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      "(element_d/2 + hole_chamfer)*0.9937122099",
+      "(element_d/2 + hole_chamfer)*-0.1119644761",
+      "hole_z2"
+     ],
+     "x_dir": [
+      0.11196447610330786,
+      0.9937122098932426,
+      0
+     ],
+     "y_dir": [
+      0,
+      0,
+      1
+     ]
+    },
+    "name": "Mouth out 2"
+   }
+  },
+  {
+   "command": "sketch.ellipse",
+   "params": {
+    "center": [
+     "0",
+     "0"
+    ],
+    "major": [
+     "hole_d/2 + 2*hole_chamfer",
+     "0"
+    ],
+    "minor_radius": "hole_d/2 - 0.005 mm"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.loft",
+   "params": {
+    "sections": [
+     {
+      "sketch": "Mouth in 2"
+     },
+     {
+      "sketch": "Mouth out 2"
+     }
+    ],
+    "operation": "cut",
+    "name": "Alignment hole mouth 2"
+   }
+  },
+  {
+   "command": "solid.pattern.circular",
+   "params": {
+    "features": [
+     "Alignment hole mouth 2"
+    ],
+    "axis": "Z",
+    "count": 28,
+    "name": "Alignment hole mouths 2"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "hole_z3",
+    "expression": "1.19 mm"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      "0",
+      "0",
+      "hole_z3"
+     ],
+     "x_dir": [
+      0.9937122098932426,
+      -0.11196447610330786,
+      0
+     ],
+     "y_dir": [
+      0,
+      0,
+      1
+     ]
+    },
+    "name": "Alignment hole outline 3"
+   }
+  },
+  {
+   "command": "sketch.arc.center_point",
+   "params": {
+    "center": [
+     "hole_ball_r",
+     "0"
+    ],
+    "start": [
+     "hole_ball_r",
+     "hole_d/2"
+    ],
+    "end": [
+     "hole_ball_r - hole_d/2",
+     "0"
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "hole_ball_r - hole_d/2",
+      "0"
+     ],
+     [
+      "element_d/2 + 1 mm",
+      "0"
+     ],
+     [
+      "element_d/2 + 1 mm",
+      "hole_d/2"
+     ],
+     [
+      "hole_ball_r",
+      "hole_d/2"
+     ]
+    ],
+    "closed": false
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.revolve",
+   "params": {
+    "axis": {
+     "origin": [
+      "0",
+      "0",
+      "hole_z3"
+     ],
+     "dir": [
+      0.9937122098932426,
+      -0.11196447610330786,
+      0
+     ]
+    },
+    "operation": "cut",
+    "name": "Alignment hole 3"
+   }
+  },
+  {
+   "command": "solid.pattern.circular",
+   "params": {
+    "features": [
+     "Alignment hole 3"
+    ],
+    "axis": "Z",
+    "count": 28,
+    "name": "Alignment holes 3"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      "(element_d/2 - hole_chamfer - 0.1 mm)*0.9937122099",
+      "(element_d/2 - hole_chamfer - 0.1 mm)*-0.1119644761",
+      "hole_z3"
+     ],
+     "x_dir": [
+      0.11196447610330786,
+      0.9937122098932426,
+      0
+     ],
+     "y_dir": [
+      0,
+      0,
+      1
+     ]
+    },
+    "name": "Mouth in 3"
+   }
+  },
+  {
+   "command": "sketch.ellipse",
+   "params": {
+    "center": [
+     "0",
+     "0"
+    ],
+    "major": [
+     "0",
+     "hole_d/2 - 0.005 mm"
+    ],
+    "minor_radius": "hole_d/2 - 0.1 mm"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      "(element_d/2 + hole_chamfer)*0.9937122099",
+      "(element_d/2 + hole_chamfer)*-0.1119644761",
+      "hole_z3"
+     ],
+     "x_dir": [
+      0.11196447610330786,
+      0.9937122098932426,
+      0
+     ],
+     "y_dir": [
+      0,
+      0,
+      1
+     ]
+    },
+    "name": "Mouth out 3"
+   }
+  },
+  {
+   "command": "sketch.ellipse",
+   "params": {
+    "center": [
+     "0",
+     "0"
+    ],
+    "major": [
+     "hole_d/2 + 2*hole_chamfer",
+     "0"
+    ],
+    "minor_radius": "hole_d/2 - 0.005 mm"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.loft",
+   "params": {
+    "sections": [
+     {
+      "sketch": "Mouth in 3"
+     },
+     {
+      "sketch": "Mouth out 3"
+     }
+    ],
+    "operation": "cut",
+    "name": "Alignment hole mouth 3"
+   }
+  },
+  {
+   "command": "solid.pattern.circular",
+   "params": {
+    "features": [
+     "Alignment hole mouth 3"
+    ],
+    "axis": "Z",
+    "count": 28,
+    "name": "Alignment hole mouths 3"
+   }
+  },
+  {
+   "command": "solid.coil",
+   "params": {
+    "diameter": "shaft_d",
+    "section": "circular",
+    "section_size": "groove_d",
+    "section_position": "center",
+    "height": "element_h - top_sink + 0.02 mm",
+    "revolutions": "(element_h - top_sink - (bottom_sink) + 0.02 mm)/(3.14159265358979*shaft_d)",
+    "base": [
+     "0",
+     "0",
+     "-0.01 mm"
+    ],
+    "axis": "Z",
+    "start_angle": "0 deg",
+    "clockwise": false,
+    "operation": "cut",
+    "name": "Core groove A"
+   }
+  },
+  {
+   "command": "solid.pattern.circular",
+   "params": {
+    "features": [
+     "Core groove A"
+    ],
+    "axis": "Z",
+    "count": 8,
+    "name": "Core groove As"
+   }
+  },
+  {
+   "command": "solid.coil",
+   "params": {
+    "diameter": "shaft_d",
+    "section": "circular",
+    "section_size": "groove_d",
+    "section_position": "center",
+    "height": "element_h - top_sink + 0.02 mm",
+    "revolutions": "(element_h - top_sink - (bottom_sink) + 0.02 mm)/(3.14159265358979*shaft_d)",
+    "base": [
+     "0",
+     "0",
+     "-0.01 mm"
+    ],
+    "axis": "Z",
+    "start_angle": "22.5 deg",
+    "clockwise": true,
+    "operation": "cut",
+    "name": "Core groove B"
+   }
+  },
+  {
+   "command": "solid.pattern.circular",
+   "params": {
+    "features": [
+     "Core groove B"
+    ],
+    "axis": "Z",
+    "count": 8,
+    "name": "Core groove Bs"
+   }
+  }
+ ]
+}

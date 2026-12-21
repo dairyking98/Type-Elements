@@ -1,0 +1,1526 @@
+{
+ "commands": [
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shuttle_r",
+    "expression": "36.575 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "thickness",
+    "expression": "1.36 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shuttle_h",
+    "expression": "13.6 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "rib_plane",
+    "expression": "6.7 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "rib_t",
+    "expression": "0.24 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "rib_w",
+    "expression": "2.9 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "hole_x",
+    "expression": "6.4 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "hole_w",
+    "expression": "2.67 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "hole_l",
+    "expression": "1.6 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "hole_r",
+    "expression": "0.4 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pad_h",
+    "expression": "1.5 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pad_w",
+    "expression": "6 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pad_l",
+    "expression": "7.8 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pad_x",
+    "expression": "1.5 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "anvil_id",
+    "expression": "66 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "hump",
+    "expression": "9 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "hump_r",
+    "expression": "159 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "neck_r",
+    "expression": "19 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "clearance",
+    "expression": "2 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "taper_step",
+    "expression": "0.5 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "half_a",
+    "expression": "60 deg",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "taper_a",
+    "expression": "2 deg",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "rib_z",
+    "expression": "shuttle_h - rib_plane - rib_t"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "chord_x",
+    "expression": "shuttle_r*cos(half_a)"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "hump_x",
+    "expression": "chord_x + hump_r + hump"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "2*shuttle_r + 0.002 mm",
+    "height": "rib_t",
+    "base": [
+     "0",
+     "0",
+     "rib_z"
+    ],
+    "axis": "Z",
+    "operation": "new",
+    "name": "Rib ring",
+    "body_name": "Element"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "2*(shuttle_r - rib_w)",
+    "height": "rib_t + 2 mm",
+    "base": [
+     "0",
+     "0",
+     "rib_z - 1 mm"
+    ],
+    "axis": "Z",
+    "operation": "cut",
+    "name": "Rib ring inside"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Rib hump outline",
+    "offset": "rib_z"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "hump_x",
+     "0"
+    ],
+    "diameter": "2*hump_r"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": "rib_t",
+    "operation": "new",
+    "name": "Rib hump",
+    "body_name": "Hump"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "2*shuttle_r",
+    "height": "rib_t",
+    "base": [
+     "0",
+     "0",
+     "rib_z"
+    ],
+    "operation": "intersect",
+    "targets": [
+     "Hump"
+    ],
+    "name": "Rib hump trim"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Element",
+    "tools": [
+     "Hump"
+    ],
+    "operation": "join",
+    "name": "Rib + hump"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "neck_x",
+    "expression": "(hump_x*hump_x + (shuttle_r - neck_r - rib_w)*(shuttle_r - neck_r - rib_w) - (neck_r + hump_r)*(neck_r + hump_r))/(2*hump_x)"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "neck_y",
+    "expression": "sqrt((shuttle_r - neck_r - rib_w)*(shuttle_r - neck_r - rib_w) - neck_x*neck_x)"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "neck_a",
+    "expression": "atan2(neck_x, neck_y)",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "neck_b",
+    "expression": "atan2(hump_x - neck_x, neck_y)",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Rib neck 1 outline",
+    "offset": "rib_z"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "neck_x",
+      "(neck_y)"
+     ],
+     [
+      "shuttle_r*sin(neck_a)",
+      "(shuttle_r*cos(neck_a) - clearance)"
+     ],
+     [
+      "30 mm",
+      "(20 mm)"
+     ],
+     [
+      "sqrt(shuttle_r*shuttle_r - (neck_y - neck_r*cos(neck_b))*(neck_y - neck_r*cos(neck_b)))",
+      "(neck_y - neck_r*cos(neck_b))"
+     ],
+     [
+      "neck_x + neck_r*sin(neck_b)",
+      "(neck_y - neck_r*cos(neck_b))"
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": "rib_t",
+    "operation": "new",
+    "name": "Rib neck 1",
+    "body_name": "Neck 1"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "2*neck_r",
+    "height": "rib_t + 2 mm",
+    "base": [
+     "neck_x",
+     "(neck_y)",
+     "rib_z - 1 mm"
+    ],
+    "operation": "cut",
+    "targets": [
+     "Neck 1"
+    ],
+    "name": "Rib neck 1 round"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Element",
+    "tools": [
+     "Neck 1"
+    ],
+    "operation": "join",
+    "name": "Rib + neck 1"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Rib neck 2 outline",
+    "offset": "rib_z"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "neck_x",
+      "-(neck_y)"
+     ],
+     [
+      "shuttle_r*sin(neck_a)",
+      "-(shuttle_r*cos(neck_a) - clearance)"
+     ],
+     [
+      "30 mm",
+      "-(20 mm)"
+     ],
+     [
+      "sqrt(shuttle_r*shuttle_r - (neck_y - neck_r*cos(neck_b))*(neck_y - neck_r*cos(neck_b)))",
+      "-(neck_y - neck_r*cos(neck_b))"
+     ],
+     [
+      "neck_x + neck_r*sin(neck_b)",
+      "-(neck_y - neck_r*cos(neck_b))"
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": "rib_t",
+    "operation": "new",
+    "name": "Rib neck 2",
+    "body_name": "Neck 2"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "2*neck_r",
+    "height": "rib_t + 2 mm",
+    "base": [
+     "neck_x",
+     "-(neck_y)",
+     "rib_z - 1 mm"
+    ],
+    "operation": "cut",
+    "targets": [
+     "Neck 2"
+    ],
+    "name": "Rib neck 2 round"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Element",
+    "tools": [
+     "Neck 2"
+    ],
+    "operation": "join",
+    "name": "Rib + neck 2"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Rib chord outline",
+    "offset": "rib_z - 1 mm"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "-2*shuttle_r",
+      "-2*shuttle_r"
+     ],
+     [
+      "chord_x",
+      "-2*shuttle_r"
+     ],
+     [
+      "chord_x",
+      "2*shuttle_r"
+     ],
+     [
+      "-2*shuttle_r",
+      "2*shuttle_r"
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": "rib_t + 2 mm",
+    "operation": "cut",
+    "name": "Rib chord"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Shell outline"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "0",
+     "0"
+    ],
+    "diameter": "2*(shuttle_r + thickness)"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "0",
+     "0"
+    ],
+    "diameter": "2*shuttle_r"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": "shuttle_h",
+    "operation": "new",
+    "name": "Shell",
+    "body_name": "Shell"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Shell ends outline",
+    "offset": "-1 mm"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "0",
+      "0"
+     ],
+     [
+      "3*shuttle_r*cos(half_a)",
+      "3*shuttle_r*sin(half_a)"
+     ],
+     [
+      "-3*shuttle_r",
+      "3*shuttle_r"
+     ],
+     [
+      "-3*shuttle_r",
+      "-3*shuttle_r"
+     ],
+     [
+      "3*shuttle_r*cos(half_a)",
+      "-3*shuttle_r*sin(half_a)"
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": "shuttle_h + 2 mm",
+    "operation": "cut",
+    "targets": [
+     "Shell"
+    ],
+    "name": "Shell ends"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pin_x",
+    "expression": "shuttle_r - hole_x"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Pad 1 base",
+    "offset": "rib_z + rib_t"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pad_1_base_a1",
+    "expression": "atan2(((-(pad_w)/2 + hole_r) - (-(pad_w)/2 + hole_r)), ((pin_x - pad_l/2 + hole_l/2 + pad_x + (pad_l) - hole_r) - (pin_x - pad_l/2 + hole_l/2 + pad_x + hole_r))) - 90 deg",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pad_1_base_a2",
+    "expression": "atan2((((pad_w)/2 - hole_r) - (-(pad_w)/2 + hole_r)), ((pin_x - pad_l/2 + hole_l/2 + pad_x + (pad_l) - hole_r) - (pin_x - pad_l/2 + hole_l/2 + pad_x + (pad_l) - hole_r))) - 90 deg",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pad_1_base_a3",
+    "expression": "atan2((((pad_w)/2 - hole_r) - ((pad_w)/2 - hole_r)), ((pin_x - pad_l/2 + hole_l/2 + pad_x + hole_r) - (pin_x - pad_l/2 + hole_l/2 + pad_x + (pad_l) - hole_r))) - 90 deg",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pad_1_base_a4",
+    "expression": "atan2(((-(pad_w)/2 + hole_r) - ((pad_w)/2 - hole_r)), ((pin_x - pad_l/2 + hole_l/2 + pad_x + hole_r) - (pin_x - pad_l/2 + hole_l/2 + pad_x + hole_r))) - 90 deg",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "pin_x - pad_l/2 + hole_l/2 + pad_x + hole_r + (hole_r)*cos(pad_1_base_a1)",
+      "-(pad_w)/2 + hole_r + (hole_r)*sin(pad_1_base_a1)"
+     ],
+     [
+      "pin_x - pad_l/2 + hole_l/2 + pad_x + (pad_l) - hole_r + (hole_r)*cos(pad_1_base_a1)",
+      "-(pad_w)/2 + hole_r + (hole_r)*sin(pad_1_base_a1)"
+     ],
+     [
+      "pin_x - pad_l/2 + hole_l/2 + pad_x + (pad_l) - hole_r + (hole_r)*cos(pad_1_base_a2)",
+      "-(pad_w)/2 + hole_r + (hole_r)*sin(pad_1_base_a2)"
+     ],
+     [
+      "pin_x - pad_l/2 + hole_l/2 + pad_x + (pad_l) - hole_r + (hole_r)*cos(pad_1_base_a2)",
+      "(pad_w)/2 - hole_r + (hole_r)*sin(pad_1_base_a2)"
+     ],
+     [
+      "pin_x - pad_l/2 + hole_l/2 + pad_x + (pad_l) - hole_r + (hole_r)*cos(pad_1_base_a3)",
+      "(pad_w)/2 - hole_r + (hole_r)*sin(pad_1_base_a3)"
+     ],
+     [
+      "pin_x - pad_l/2 + hole_l/2 + pad_x + hole_r + (hole_r)*cos(pad_1_base_a3)",
+      "(pad_w)/2 - hole_r + (hole_r)*sin(pad_1_base_a3)"
+     ],
+     [
+      "pin_x - pad_l/2 + hole_l/2 + pad_x + hole_r + (hole_r)*cos(pad_1_base_a4)",
+      "(pad_w)/2 - hole_r + (hole_r)*sin(pad_1_base_a4)"
+     ],
+     [
+      "pin_x - pad_l/2 + hole_l/2 + pad_x + hole_r + (hole_r)*cos(pad_1_base_a4)",
+      "-(pad_w)/2 + hole_r + (hole_r)*sin(pad_1_base_a4)"
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "pin_x - pad_l/2 + hole_l/2 + pad_x + hole_r",
+     "-(pad_w)/2 + hole_r"
+    ],
+    "diameter": "2*(hole_r)"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "pin_x - pad_l/2 + hole_l/2 + pad_x + (pad_l) - hole_r",
+     "-(pad_w)/2 + hole_r"
+    ],
+    "diameter": "2*(hole_r)"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "pin_x - pad_l/2 + hole_l/2 + pad_x + (pad_l) - hole_r",
+     "(pad_w)/2 - hole_r"
+    ],
+    "diameter": "2*(hole_r)"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "pin_x - pad_l/2 + hole_l/2 + pad_x + hole_r",
+     "(pad_w)/2 - hole_r"
+    ],
+    "diameter": "2*(hole_r)"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Pad 1 tip",
+    "offset": "rib_z + rib_t + pad_h"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pad_1_tip_a1",
+    "expression": "atan2(((-(hole_w)/2 + hole_r) - (-(hole_w)/2 + hole_r)), ((pin_x + (hole_l) - hole_r) - (pin_x + hole_r))) - 90 deg",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pad_1_tip_a2",
+    "expression": "atan2((((hole_w)/2 - hole_r) - (-(hole_w)/2 + hole_r)), ((pin_x + (hole_l) - hole_r) - (pin_x + (hole_l) - hole_r))) - 90 deg",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pad_1_tip_a3",
+    "expression": "atan2((((hole_w)/2 - hole_r) - ((hole_w)/2 - hole_r)), ((pin_x + hole_r) - (pin_x + (hole_l) - hole_r))) - 90 deg",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pad_1_tip_a4",
+    "expression": "atan2(((-(hole_w)/2 + hole_r) - ((hole_w)/2 - hole_r)), ((pin_x + hole_r) - (pin_x + hole_r))) - 90 deg",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "pin_x + hole_r + (hole_r)*cos(pad_1_tip_a1)",
+      "-(hole_w)/2 + hole_r + (hole_r)*sin(pad_1_tip_a1)"
+     ],
+     [
+      "pin_x + (hole_l) - hole_r + (hole_r)*cos(pad_1_tip_a1)",
+      "-(hole_w)/2 + hole_r + (hole_r)*sin(pad_1_tip_a1)"
+     ],
+     [
+      "pin_x + (hole_l) - hole_r + (hole_r)*cos(pad_1_tip_a2)",
+      "-(hole_w)/2 + hole_r + (hole_r)*sin(pad_1_tip_a2)"
+     ],
+     [
+      "pin_x + (hole_l) - hole_r + (hole_r)*cos(pad_1_tip_a2)",
+      "(hole_w)/2 - hole_r + (hole_r)*sin(pad_1_tip_a2)"
+     ],
+     [
+      "pin_x + (hole_l) - hole_r + (hole_r)*cos(pad_1_tip_a3)",
+      "(hole_w)/2 - hole_r + (hole_r)*sin(pad_1_tip_a3)"
+     ],
+     [
+      "pin_x + hole_r + (hole_r)*cos(pad_1_tip_a3)",
+      "(hole_w)/2 - hole_r + (hole_r)*sin(pad_1_tip_a3)"
+     ],
+     [
+      "pin_x + hole_r + (hole_r)*cos(pad_1_tip_a4)",
+      "(hole_w)/2 - hole_r + (hole_r)*sin(pad_1_tip_a4)"
+     ],
+     [
+      "pin_x + hole_r + (hole_r)*cos(pad_1_tip_a4)",
+      "-(hole_w)/2 + hole_r + (hole_r)*sin(pad_1_tip_a4)"
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "pin_x + hole_r",
+     "-(hole_w)/2 + hole_r"
+    ],
+    "diameter": "2*(hole_r)"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "pin_x + (hole_l) - hole_r",
+     "-(hole_w)/2 + hole_r"
+    ],
+    "diameter": "2*(hole_r)"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "pin_x + (hole_l) - hole_r",
+     "(hole_w)/2 - hole_r"
+    ],
+    "diameter": "2*(hole_r)"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "pin_x + hole_r",
+     "(hole_w)/2 - hole_r"
+    ],
+    "diameter": "2*(hole_r)"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.loft",
+   "params": {
+    "sections": [
+     {
+      "sketch": "Pad 1 base"
+     },
+     {
+      "sketch": "Pad 1 tip"
+     }
+    ],
+    "operation": "new",
+    "name": "Pad 1",
+    "body_name": "Pad 1"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Pad 1 clearance",
+    "offset": "-20 mm"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "0",
+     "0"
+    ],
+    "diameter": "anvil_id + 0.6 mm"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "0",
+     "0"
+    ],
+    "diameter": "anvil_id + 10 mm"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": "60 mm",
+    "operation": "cut",
+    "targets": [
+     "Pad 1"
+    ],
+    "name": "Pad 1 anvil clearance"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Pad 2 base",
+    "offset": "rib_z"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pad_2_base_a1",
+    "expression": "atan2(((-(pad_w)/2 + hole_r) - (-(pad_w)/2 + hole_r)), ((pin_x - pad_l/2 + hole_l/2 + pad_x + (pad_l) - hole_r) - (pin_x - pad_l/2 + hole_l/2 + pad_x + hole_r))) - 90 deg",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pad_2_base_a2",
+    "expression": "atan2((((pad_w)/2 - hole_r) - (-(pad_w)/2 + hole_r)), ((pin_x - pad_l/2 + hole_l/2 + pad_x + (pad_l) - hole_r) - (pin_x - pad_l/2 + hole_l/2 + pad_x + (pad_l) - hole_r))) - 90 deg",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pad_2_base_a3",
+    "expression": "atan2((((pad_w)/2 - hole_r) - ((pad_w)/2 - hole_r)), ((pin_x - pad_l/2 + hole_l/2 + pad_x + hole_r) - (pin_x - pad_l/2 + hole_l/2 + pad_x + (pad_l) - hole_r))) - 90 deg",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pad_2_base_a4",
+    "expression": "atan2(((-(pad_w)/2 + hole_r) - ((pad_w)/2 - hole_r)), ((pin_x - pad_l/2 + hole_l/2 + pad_x + hole_r) - (pin_x - pad_l/2 + hole_l/2 + pad_x + hole_r))) - 90 deg",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "pin_x - pad_l/2 + hole_l/2 + pad_x + hole_r + (hole_r)*cos(pad_2_base_a1)",
+      "-(pad_w)/2 + hole_r + (hole_r)*sin(pad_2_base_a1)"
+     ],
+     [
+      "pin_x - pad_l/2 + hole_l/2 + pad_x + (pad_l) - hole_r + (hole_r)*cos(pad_2_base_a1)",
+      "-(pad_w)/2 + hole_r + (hole_r)*sin(pad_2_base_a1)"
+     ],
+     [
+      "pin_x - pad_l/2 + hole_l/2 + pad_x + (pad_l) - hole_r + (hole_r)*cos(pad_2_base_a2)",
+      "-(pad_w)/2 + hole_r + (hole_r)*sin(pad_2_base_a2)"
+     ],
+     [
+      "pin_x - pad_l/2 + hole_l/2 + pad_x + (pad_l) - hole_r + (hole_r)*cos(pad_2_base_a2)",
+      "(pad_w)/2 - hole_r + (hole_r)*sin(pad_2_base_a2)"
+     ],
+     [
+      "pin_x - pad_l/2 + hole_l/2 + pad_x + (pad_l) - hole_r + (hole_r)*cos(pad_2_base_a3)",
+      "(pad_w)/2 - hole_r + (hole_r)*sin(pad_2_base_a3)"
+     ],
+     [
+      "pin_x - pad_l/2 + hole_l/2 + pad_x + hole_r + (hole_r)*cos(pad_2_base_a3)",
+      "(pad_w)/2 - hole_r + (hole_r)*sin(pad_2_base_a3)"
+     ],
+     [
+      "pin_x - pad_l/2 + hole_l/2 + pad_x + hole_r + (hole_r)*cos(pad_2_base_a4)",
+      "(pad_w)/2 - hole_r + (hole_r)*sin(pad_2_base_a4)"
+     ],
+     [
+      "pin_x - pad_l/2 + hole_l/2 + pad_x + hole_r + (hole_r)*cos(pad_2_base_a4)",
+      "-(pad_w)/2 + hole_r + (hole_r)*sin(pad_2_base_a4)"
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "pin_x - pad_l/2 + hole_l/2 + pad_x + hole_r",
+     "-(pad_w)/2 + hole_r"
+    ],
+    "diameter": "2*(hole_r)"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "pin_x - pad_l/2 + hole_l/2 + pad_x + (pad_l) - hole_r",
+     "-(pad_w)/2 + hole_r"
+    ],
+    "diameter": "2*(hole_r)"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "pin_x - pad_l/2 + hole_l/2 + pad_x + (pad_l) - hole_r",
+     "(pad_w)/2 - hole_r"
+    ],
+    "diameter": "2*(hole_r)"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "pin_x - pad_l/2 + hole_l/2 + pad_x + hole_r",
+     "(pad_w)/2 - hole_r"
+    ],
+    "diameter": "2*(hole_r)"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Pad 2 tip",
+    "offset": "rib_z - pad_h"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pad_2_tip_a1",
+    "expression": "atan2(((-(hole_w)/2 + hole_r) - (-(hole_w)/2 + hole_r)), ((pin_x + (hole_l) - hole_r) - (pin_x + hole_r))) - 90 deg",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pad_2_tip_a2",
+    "expression": "atan2((((hole_w)/2 - hole_r) - (-(hole_w)/2 + hole_r)), ((pin_x + (hole_l) - hole_r) - (pin_x + (hole_l) - hole_r))) - 90 deg",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pad_2_tip_a3",
+    "expression": "atan2((((hole_w)/2 - hole_r) - ((hole_w)/2 - hole_r)), ((pin_x + hole_r) - (pin_x + (hole_l) - hole_r))) - 90 deg",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pad_2_tip_a4",
+    "expression": "atan2(((-(hole_w)/2 + hole_r) - ((hole_w)/2 - hole_r)), ((pin_x + hole_r) - (pin_x + hole_r))) - 90 deg",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "pin_x + hole_r + (hole_r)*cos(pad_2_tip_a1)",
+      "-(hole_w)/2 + hole_r + (hole_r)*sin(pad_2_tip_a1)"
+     ],
+     [
+      "pin_x + (hole_l) - hole_r + (hole_r)*cos(pad_2_tip_a1)",
+      "-(hole_w)/2 + hole_r + (hole_r)*sin(pad_2_tip_a1)"
+     ],
+     [
+      "pin_x + (hole_l) - hole_r + (hole_r)*cos(pad_2_tip_a2)",
+      "-(hole_w)/2 + hole_r + (hole_r)*sin(pad_2_tip_a2)"
+     ],
+     [
+      "pin_x + (hole_l) - hole_r + (hole_r)*cos(pad_2_tip_a2)",
+      "(hole_w)/2 - hole_r + (hole_r)*sin(pad_2_tip_a2)"
+     ],
+     [
+      "pin_x + (hole_l) - hole_r + (hole_r)*cos(pad_2_tip_a3)",
+      "(hole_w)/2 - hole_r + (hole_r)*sin(pad_2_tip_a3)"
+     ],
+     [
+      "pin_x + hole_r + (hole_r)*cos(pad_2_tip_a3)",
+      "(hole_w)/2 - hole_r + (hole_r)*sin(pad_2_tip_a3)"
+     ],
+     [
+      "pin_x + hole_r + (hole_r)*cos(pad_2_tip_a4)",
+      "(hole_w)/2 - hole_r + (hole_r)*sin(pad_2_tip_a4)"
+     ],
+     [
+      "pin_x + hole_r + (hole_r)*cos(pad_2_tip_a4)",
+      "-(hole_w)/2 + hole_r + (hole_r)*sin(pad_2_tip_a4)"
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "pin_x + hole_r",
+     "-(hole_w)/2 + hole_r"
+    ],
+    "diameter": "2*(hole_r)"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "pin_x + (hole_l) - hole_r",
+     "-(hole_w)/2 + hole_r"
+    ],
+    "diameter": "2*(hole_r)"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "pin_x + (hole_l) - hole_r",
+     "(hole_w)/2 - hole_r"
+    ],
+    "diameter": "2*(hole_r)"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "pin_x + hole_r",
+     "(hole_w)/2 - hole_r"
+    ],
+    "diameter": "2*(hole_r)"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.loft",
+   "params": {
+    "sections": [
+     {
+      "sketch": "Pad 2 base"
+     },
+     {
+      "sketch": "Pad 2 tip"
+     }
+    ],
+    "operation": "new",
+    "name": "Pad 2",
+    "body_name": "Pad 2"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Pad 2 clearance",
+    "offset": "-20 mm"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "0",
+     "0"
+    ],
+    "diameter": "anvil_id + 0.6 mm"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "0",
+     "0"
+    ],
+    "diameter": "anvil_id + 10 mm"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": "60 mm",
+    "operation": "cut",
+    "targets": [
+     "Pad 2"
+    ],
+    "name": "Pad 2 anvil clearance"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Element",
+    "tools": [
+     "Pad 1",
+     "Pad 2"
+    ],
+    "operation": "join",
+    "name": "Rib + pads"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Pin hole outline",
+    "offset": "-1 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pin_hole_outline_a1",
+    "expression": "atan2(((-(hole_w)/2 + hole_r) - (-(hole_w)/2 + hole_r)), ((pin_x + (hole_l) - hole_r) - (pin_x + hole_r))) - 90 deg",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pin_hole_outline_a2",
+    "expression": "atan2((((hole_w)/2 - hole_r) - (-(hole_w)/2 + hole_r)), ((pin_x + (hole_l) - hole_r) - (pin_x + (hole_l) - hole_r))) - 90 deg",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pin_hole_outline_a3",
+    "expression": "atan2((((hole_w)/2 - hole_r) - ((hole_w)/2 - hole_r)), ((pin_x + hole_r) - (pin_x + (hole_l) - hole_r))) - 90 deg",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pin_hole_outline_a4",
+    "expression": "atan2(((-(hole_w)/2 + hole_r) - ((hole_w)/2 - hole_r)), ((pin_x + hole_r) - (pin_x + hole_r))) - 90 deg",
+    "unit": "deg"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "pin_x + hole_r + (hole_r)*cos(pin_hole_outline_a1)",
+      "-(hole_w)/2 + hole_r + (hole_r)*sin(pin_hole_outline_a1)"
+     ],
+     [
+      "pin_x + (hole_l) - hole_r + (hole_r)*cos(pin_hole_outline_a1)",
+      "-(hole_w)/2 + hole_r + (hole_r)*sin(pin_hole_outline_a1)"
+     ],
+     [
+      "pin_x + (hole_l) - hole_r + (hole_r)*cos(pin_hole_outline_a2)",
+      "-(hole_w)/2 + hole_r + (hole_r)*sin(pin_hole_outline_a2)"
+     ],
+     [
+      "pin_x + (hole_l) - hole_r + (hole_r)*cos(pin_hole_outline_a2)",
+      "(hole_w)/2 - hole_r + (hole_r)*sin(pin_hole_outline_a2)"
+     ],
+     [
+      "pin_x + (hole_l) - hole_r + (hole_r)*cos(pin_hole_outline_a3)",
+      "(hole_w)/2 - hole_r + (hole_r)*sin(pin_hole_outline_a3)"
+     ],
+     [
+      "pin_x + hole_r + (hole_r)*cos(pin_hole_outline_a3)",
+      "(hole_w)/2 - hole_r + (hole_r)*sin(pin_hole_outline_a3)"
+     ],
+     [
+      "pin_x + hole_r + (hole_r)*cos(pin_hole_outline_a4)",
+      "(hole_w)/2 - hole_r + (hole_r)*sin(pin_hole_outline_a4)"
+     ],
+     [
+      "pin_x + hole_r + (hole_r)*cos(pin_hole_outline_a4)",
+      "-(hole_w)/2 + hole_r + (hole_r)*sin(pin_hole_outline_a4)"
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "pin_x + hole_r",
+     "-(hole_w)/2 + hole_r"
+    ],
+    "diameter": "2*(hole_r)"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "pin_x + (hole_l) - hole_r",
+     "-(hole_w)/2 + hole_r"
+    ],
+    "diameter": "2*(hole_r)"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "pin_x + (hole_l) - hole_r",
+     "(hole_w)/2 - hole_r"
+    ],
+    "diameter": "2*(hole_r)"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "pin_x + hole_r",
+     "(hole_w)/2 - hole_r"
+    ],
+    "diameter": "2*(hole_r)"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": "shuttle_h + 2 mm",
+    "operation": "cut",
+    "name": "Pin hole"
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Element",
+    "tools": [
+     "Shell"
+    ],
+    "operation": "join",
+    "name": "Shuttle"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "End taper 11 outline",
+    "offset": "-1 mm"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "(shuttle_r - 0.001 mm)*cos(half_a - taper_a)",
+      "(shuttle_r - 0.001 mm)*sin(half_a - taper_a)"
+     ],
+     [
+      "(shuttle_r + taper_step)*cos(half_a + 0.001 deg)",
+      "(shuttle_r + taper_step)*sin(half_a + 0.001 deg)"
+     ],
+     [
+      "(shuttle_r - 0.001 mm)*cos(half_a + 0.05 deg)",
+      "(shuttle_r - 0.001 mm)*sin(half_a + 0.05 deg)"
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": "1 mm + rib_z",
+    "operation": "cut",
+    "name": "End taper 11"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "End taper 12 outline",
+    "offset": "-1 mm"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "(shuttle_r - 0.001 mm)*cos(half_a - taper_a)",
+      "-(shuttle_r - 0.001 mm)*sin(half_a - taper_a)"
+     ],
+     [
+      "(shuttle_r + taper_step)*cos(half_a + 0.001 deg)",
+      "-(shuttle_r + taper_step)*sin(half_a + 0.001 deg)"
+     ],
+     [
+      "(shuttle_r - 0.001 mm)*cos(half_a + 0.05 deg)",
+      "-(shuttle_r - 0.001 mm)*sin(half_a + 0.05 deg)"
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": "1 mm + rib_z",
+    "operation": "cut",
+    "name": "End taper 12"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "End taper 21 outline",
+    "offset": "shuttle_h - rib_plane"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "(shuttle_r - 0.001 mm)*cos(half_a - taper_a)",
+      "(shuttle_r - 0.001 mm)*sin(half_a - taper_a)"
+     ],
+     [
+      "(shuttle_r + taper_step)*cos(half_a + 0.001 deg)",
+      "(shuttle_r + taper_step)*sin(half_a + 0.001 deg)"
+     ],
+     [
+      "(shuttle_r - 0.001 mm)*cos(half_a + 0.05 deg)",
+      "(shuttle_r - 0.001 mm)*sin(half_a + 0.05 deg)"
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": "10 mm",
+    "operation": "cut",
+    "name": "End taper 21"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "End taper 22 outline",
+    "offset": "shuttle_h - rib_plane"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "(shuttle_r - 0.001 mm)*cos(half_a - taper_a)",
+      "-(shuttle_r - 0.001 mm)*sin(half_a - taper_a)"
+     ],
+     [
+      "(shuttle_r + taper_step)*cos(half_a + 0.001 deg)",
+      "-(shuttle_r + taper_step)*sin(half_a + 0.001 deg)"
+     ],
+     [
+      "(shuttle_r - 0.001 mm)*cos(half_a + 0.05 deg)",
+      "-(shuttle_r - 0.001 mm)*sin(half_a + 0.05 deg)"
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": "10 mm",
+    "operation": "cut",
+    "name": "End taper 22"
+   }
+  }
+ ]
+}

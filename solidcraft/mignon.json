@@ -1,0 +1,313 @@
+{
+ "commands": [
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "element_d",
+    "expression": "18.64 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "element_h",
+    "expression": "40.5 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "boss_h",
+    "expression": "3 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "boss_chamfer",
+    "expression": "2 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "boss_d",
+    "expression": "10.5 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shaft_top_d",
+    "expression": "7.3 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "shaft_bottom_d",
+    "expression": "14.6 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pin_h",
+    "expression": "1.8 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pin_w",
+    "expression": "1.7 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "pin_depth",
+    "expression": "1 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "body_h",
+    "expression": "element_h - boss_h"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Body outline"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "element_d/2*cos(15 deg)",
+      "element_d/2*sin(15 deg)"
+     ],
+     [
+      "element_d/2*cos(45 deg)",
+      "element_d/2*sin(45 deg)"
+     ],
+     [
+      "element_d/2*cos(75 deg)",
+      "element_d/2*sin(75 deg)"
+     ],
+     [
+      "element_d/2*cos(105 deg)",
+      "element_d/2*sin(105 deg)"
+     ],
+     [
+      "element_d/2*cos(135 deg)",
+      "element_d/2*sin(135 deg)"
+     ],
+     [
+      "element_d/2*cos(165 deg)",
+      "element_d/2*sin(165 deg)"
+     ],
+     [
+      "element_d/2*cos(195 deg)",
+      "element_d/2*sin(195 deg)"
+     ],
+     [
+      "element_d/2*cos(225 deg)",
+      "element_d/2*sin(225 deg)"
+     ],
+     [
+      "element_d/2*cos(255 deg)",
+      "element_d/2*sin(255 deg)"
+     ],
+     [
+      "element_d/2*cos(285 deg)",
+      "element_d/2*sin(285 deg)"
+     ],
+     [
+      "element_d/2*cos(315 deg)",
+      "element_d/2*sin(315 deg)"
+     ],
+     [
+      "element_d/2*cos(345 deg)",
+      "element_d/2*sin(345 deg)"
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": "body_h",
+    "operation": "new",
+    "name": "Body",
+    "body_name": "Element"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "boss_d",
+    "height": "boss_h",
+    "base": [
+     "0",
+     "0",
+     "body_h"
+    ],
+    "axis": "Z",
+    "operation": "join",
+    "name": "Top boss"
+   }
+  },
+  {
+   "command": "solid.cone",
+   "params": {
+    "diameter": "boss_d + 2*boss_chamfer",
+    "top_diameter": "boss_d",
+    "height": "boss_chamfer",
+    "base": [
+     "0",
+     "0",
+     "body_h"
+    ],
+    "axis": "Z",
+    "operation": "join",
+    "name": "Boss chamfer"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "shaft_top_d",
+    "height": "element_h + 2 mm",
+    "base": [
+     "0",
+     "0",
+     "-1 mm"
+    ],
+    "axis": "Z",
+    "operation": "cut",
+    "name": "Shaft bore"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XZ",
+    "name": "Hollow profile"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "0",
+      "-(-0.001 mm)"
+     ],
+     [
+      "shaft_bottom_d/2",
+      "-(-0.001 mm)"
+     ],
+     [
+      "shaft_bottom_d/2",
+      "-(body_h - 4 mm)"
+     ],
+     [
+      "shaft_top_d/2 - 0.001 mm",
+      "-(body_h)"
+     ],
+     [
+      "0",
+      "-(body_h)"
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.revolve",
+   "params": {
+    "axis": "Z",
+    "operation": "cut",
+    "name": "Hollow"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "Alignment slot outline"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      "-pin_w/2",
+      "0"
+     ],
+     [
+      "pin_w/2",
+      "0"
+     ],
+     [
+      "pin_w/2",
+      "pin_h - pin_w/2"
+     ],
+     [
+      "-pin_w/2",
+      "pin_h - pin_w/2"
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "0",
+     "0"
+    ],
+    "diameter": "pin_w"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     "0",
+     "pin_h - pin_w/2"
+    ],
+    "diameter": "pin_w"
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": "shaft_bottom_d/2 + pin_depth",
+    "operation": "cut",
+    "name": "Alignment slot"
+   }
+  }
+ ]
+}
