@@ -8192,7 +8192,7 @@ the flat roof build exactly as before (compared vertex for vertex), and existing
 | Bennett | bn23-a | 3.78 mL | none inside, also with type |
 
 - Blick/Postal default = x1 with the floor's speed hole edges rounded more (x1b, about 4 mm3 less resin, floor only);
-  x1b itself has not been through PreForm.
+  x1b passed PreForm too, on both.
 - `ST_END` 36 is the limit: 34 got supports.
 - Bennett: the webs between speed holes have to be curved, not straight. Straightening them removed every flat patch in our own
   check and brought PreForm's supports back. Our overhang numbers only rank; PreForm decides.
