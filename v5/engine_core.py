@@ -154,6 +154,27 @@ def extra_sections(machine, cfg):
                      "Without resin supports: turn the STL over so its top face sits on the build plate, ready for the slicer's "
                      "own supports. (With resin supports it is always turned over.) The vaulted roof goes on whichever plate "
                      "is the ceiling that way up.")]
+    if "roof_vault_deg" in (cfg.get("element") or {}):
+        shape = ("a tent: the inside ceiling slopes up from the hub and the wall to a ridge midway" if machine == "helios"
+                 else "domes round the speed holes with arched webs between them, one smooth surface"
+                 if machine == "bennett" else "domes round the speed holes with pointed-arch webs from hub to wall")
+        cur = get_path(cfg, ["element", "roof_vault_deg"]) or 0
+        roof_opts = [("Flat (original)", "0"), ("Vaulted, no supports inside (36\u00b0)", "36")]
+        if float(cur) not in (0.0, 36.0):        # a hand-set angle stays selectable
+            roof_opts.append((f"Vaulted, {float(cur):g}\u00b0", f"{float(cur):g}"))
+        build += [_f("roof_vault_deg", ["element", "roof_vault_deg"], "float", "Inside roof",
+                     f"Flat = the original inside roof. Vaulted = {shape}, at 36\u00b0, so the slicer puts no supports inside "
+                     "the element (Blick, Postal and Bennett checked in PreForm: none). Only the inside changes: the outside, top, type and bore stay "
+                     "the same; it adds a little resin.", roof_opts),
+                  _f("roof_fillet_mm", ["element", "roof_fillet_mm"], "float", "Vaulted roof fillet (mm)",
+                     "Vaulted roof only: the rounding where the roof meets the hub and the outer wall.")]
+        if "roof_style" in (cfg.get("element") or {}):
+            styles = [("Smooth, tested: no supports", "steepen")]
+            styles += ([("Rounded ribs (older)", "arched")] if machine == "bennett" else
+                       [("Straight blades", "arched"), ("Smooth ribs", "smooth"), ("Watershed", "watershed")])
+            build += [_f("roof_style", ["element", "roof_style"], "select", "Vaulted roof webs",
+                         "Vaulted roof only. Smooth, tested: the ceiling steepens away from the speed holes and flows into the hub, wall and "
+                         "floor with rounded corners; PreForm puts no supports inside. The others are earlier shapes.", styles)]
     if machine == "hammond":
         build += [_f("orientation", ["resin", "orientation"], "select", "Print orientation",
                      "How the shuttle sits on the build plate: vertical stands it on one end; horizontal prints it flat, held up by the method below.",
@@ -254,11 +275,23 @@ def extra_sections(machine, cfg):
     return {name: [x for x in fields if get_path(cfg, x[1]) is not None] for name, fields in secs.items()}
 
 
+def _shown(val, opts):
+    """A number picked from a dropdown is shown as the option's text value ("36", not 36.0)."""
+    if opts and isinstance(val, (int, float)) and not isinstance(val, bool):
+        return f"{float(val):g}"
+    return val
+
+
 def schema(machine, cfg):
     out = []
+    extras = extra_sections(machine, cfg)
+    # a setting an extra section offers (e.g. the vaulted roof under Build) is shown there only
+    moved = {tuple(f[1]) for fields in extras.values() for f in fields}
     for section, fields in tune.SECTIONS_BY_MACHINE.get(machine, {}).items():
         items = []
         for key, path, typ, label, help_text in fields:
+            if tuple(path) in moved:
+                continue
             val = get_path(cfg, path)
             items.append({
                 "key": key, "path": path, "type": TYPE_NAMES.get(typ, "str"),
@@ -268,12 +301,12 @@ def schema(machine, cfg):
             })
         out.append({"section": section, "intro": intro_text(tune.SECTION_INTROS.get(section)),
                     "fields": items})
-    for section, fields in extra_sections(machine, cfg).items():
+    for section, fields in extras.items():
         if not fields:
             continue
         out.append({"section": section, "intro": EXTRA_INTROS.get(section), "fields": [{
             "key": key, "path": path, "type": "str" if typ == "select" else typ, "label": label,
-            "help": help_text, "value": get_path(cfg, path),
+            "help": help_text, "value": _shown(get_path(cfg, path), opts),
             "options": [{"label": l, "value": v} for l, v in opts], "list": False, "extra": True,
         } for key, path, typ, label, help_text, opts in fields]})
     return out

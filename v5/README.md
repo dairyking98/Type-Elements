@@ -82,7 +82,7 @@ Settings regrouped by task instead of tune.py's 17 tabs:
 | Layout | keyboard grid in the real font, missing characters flagged, click a slot to swap (including the font's unused glyphs), presets (sets hemisphere map / Hammond baselines like tune.py), row baselines/cutouts |
 | Element | Element, Cosmetics, bands, Rib, Ticks |
 | Logo & label | Logo, Label (font specimens show the actual logo/label text) |
-| Print prep | resin supports, orientation, Hammond horizontal method, Hammond Split halves, Resin |
+| Build | inside roof (flat / vaulted), resin supports, orientation, Hammond horizontal method, Hammond Split halves, Resin |
 | Quality | facet counts |
 | Tests & tools | Calibration and Shaft gauge (with build buttons), Type test plate, Legend sheet (preview + download), Font coverage |
 
