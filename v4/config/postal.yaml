@@ -53,8 +53,9 @@ element:
   wall_min_thickness: 1.5
   wall_chamfer: 0.5
   roof_offset: 0.5
-  roof_vault_deg: 0.0         # vaulted inside roof: domes round the speed holes, pointed-arch webs between; 36 = no supports inside in PreForm, 0 = off
+  roof_vault_deg: 36.0        # vaulted inside roof, printed without supports inside: 36 = the tested angle, 0 = off (the plain, nearly flat one)
   roof_fillet_mm: 0.8         # vaulted roof: blend into the hub and the outer wall
+  roof_style: steepen          # vaulted roof's shape: steepen = tested in PreForm, no supports inside (settings: lib/roof_surface.py PRESETS); arched = straight blade webs, smooth = rounded ribs, watershed = ribs on the divides between speed holes
   speed_hole_id: 5.2
   speed_hole_qty: 8
   speed_hole_radial: 10.3

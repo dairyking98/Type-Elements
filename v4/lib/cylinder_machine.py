@@ -747,9 +747,50 @@ def _roof_vault():
     ri, ro = Shaft_Diameter / 2 + Wall_Min_Thickness, Element_Diameter / 2 - Wall_Min_Thickness
     half = np.pi / Speed_Hole_Qty
     at = [2 * half * k for k in range(Speed_Hole_Qty)]
+    if globals().get("Roof_Style", "arched") == "smooth":
+        return _roof_smooth(ri, ro, half, at)
+    if globals().get("Roof_Style", "arched") == "watershed":
+        from roof_surface import watershed, space_below
+        holes = [(Speed_Hole_Radial * np.cos(a), Speed_Hole_Radial * np.sin(a), Speed_Hole_ID / 2) for a in at]
+        return space_below(watershed(holes, Roof_Vault, Speed_Hole_Radial * np.sin(half)), ri, ro,
+                           Element_Height - Wall_Min_Thickness + Roof_Offset, Roof_Fillet)
+    if globals().get("Roof_Style", "arched") == "steepen":
+        from roof_surface import steepen, space_below
+        holes = [(Speed_Hole_Radial * np.cos(a), Speed_Hole_Radial * np.sin(a), Speed_Hole_ID / 2) for a in at]
+        return space_below(steepen(holes, Roof_Vault), ri, ro, Element_Height - Wall_Min_Thickness + Roof_Offset, Roof_Fillet,
+                           floor=hollow_floor())
     return vaulted_space(ri, ro, Element_Height - Wall_Min_Thickness + Roof_Offset, Roof_Vault, Roof_Fillet,
                          holes=[(Speed_Hole_Radial * np.cos(a), Speed_Hole_Radial * np.sin(a), Speed_Hole_ID / 2) for a in at],
                          webs=[RoofWeb.radial(Speed_Hole_Radial * np.cos(half), a + half) for a in at])
+
+
+def hollow_floor():
+    """floor(x, y) of the hollow with rounded corners (Floor_Fillet), or None for the plain chamfered one."""
+    fillet = float(globals().get("Floor_Fillet", 0.0) or 0.0)
+    if fillet <= 0:
+        return None
+    from roof_surface import rounded_floor
+    ri, ro = Shaft_Diameter / 2 + Wall_Min_Thickness, Element_Diameter / 2 - Wall_Min_Thickness
+    at = [2 * np.pi * k / Speed_Hole_Qty for k in range(1, Speed_Hole_Qty)]      # hole 0 does not go through the floor
+    return rounded_floor(ri, ro, (ri + Wall_Chamfer, Wall_Min_Thickness + Core_Bottom_Offset), (ro - Wall_Chamfer, Wall_Min_Thickness),
+                         fillet, [(Speed_Hole_Radial * np.cos(a), Speed_Hole_Radial * np.sin(a), Speed_Hole_ID / 2) for a in at])
+
+
+def _roof_smooth(ri, ro, half, at):
+    """The same roof as one smooth surface (lib/roof_surface.py, as on the
+    Bennett): domes round the speed holes, and between each two a rounded rib
+    that grows out of the roof and arches down to the hub and the wall."""
+    from roof_surface import arch, ceiling, line, space_below
+    holes = [(Speed_Hole_Radial * np.cos(a), Speed_Hole_Radial * np.sin(a), Speed_Hole_ID / 2) for a in at]
+    peak = Speed_Hole_Radial * np.cos(half)                     # midway between two speed holes
+    depth = np.tan(np.radians(Roof_Vault)) * (Speed_Hole_Radial * np.sin(half) - Speed_Hole_ID / 2)
+    webs = []
+    for a in at:
+        to = np.array([np.cos(a + half), np.sin(a + half)])
+        webs.append([arch(line(peak * to, (ro + 0.5) * to), depth, Roof_Vault, 0.6),
+                     arch(line(peak * to, (ri - 0.4) * to), depth, Roof_Vault, -0.3)])
+    crown = Element_Height - Wall_Min_Thickness + Roof_Offset
+    return space_below(ceiling(holes, webs, Roof_Vault), ri, ro, crown, Roof_Fillet)
 
 
 def HollowRevolve():
@@ -760,6 +801,9 @@ def HollowRevolve():
     profile = [(ri, Wall_Min_Thickness + Wall_Chamfer + Core_Bottom_Offset), (ri, Element_Height), (ro, Element_Height),
                (ro, Wall_Min_Thickness + Wall_Chamfer), (ro - Wall_Chamfer, Wall_Min_Thickness),
                (ri + Wall_Chamfer, Wall_Min_Thickness + Core_Bottom_Offset)]
+    if globals().get("Roof_Style", "arched") == "steepen" and float(globals().get("Floor_Fillet", 0.0) or 0.0) > 0:
+        # the rounded floor is the whole lower end; this profile's plain floor would clip its rounded speed hole edges away
+        profile = [(ri, 0.0), (ri, Element_Height), (ro, Element_Height), (ro, 0.0)]
     return sp.revolve_polygon(profile, sections=Surface_Fn).intersection(_roof_vault(), engine="manifold")
 
 
@@ -889,18 +933,26 @@ def CoreChamfer(Offset, chamfer_top=True):
 
 def CoreEllipses():
     taper_top_z = Core_Taper_Top_Z
+    reach = float(globals().get("Core_Web_Reach", 5.0))             # longer: cuts away roof ribs that creep in to the hub
     parts = []
     for n in range(Core_Web_Qty):
-        c1 = sp.cylinder_z(Core_Web_Width, 5, sections=32, base_z=0)
+        c1 = sp.cylinder_z(Core_Web_Width, reach, sections=32, base_z=0)
         c1 = sp.translate(c1, [0, Core_Web_Width / 2.0, 0])
-        c2 = sp.cylinder_z(Core_Web_Width, 5, sections=32, base_z=0)
+        c2 = sp.cylinder_z(Core_Web_Width, reach, sections=32, base_z=0)
         c2 = sp.translate(c2, [0, Core_Web_Length - Core_Web_Width / 2.0, 0])
-        shape = trimesh.util.concatenate([c1, c2]).convex_hull
+        ends = [c1, c2]
+        if globals().get("Core_Web_Peak", False):
+            tip = Core_Web_Length + Core_Web_Width / 2.0 * (np.sqrt(2) - 1)     # 45 deg flanks tangent to the round top
+            ends.append(trimesh.Trimesh([[0, tip, 0], [0, tip, reach], [0, tip - 0.1, 0]], [[0, 1, 2]], process=False))
+        shape = trimesh.util.concatenate(ends).convex_hull
         shape = sp.scad_transform(
             shape,
             ("translate", [0, 0, Core_Bottom_Z + (taper_top_z - Core_Bottom_Z) / 2 - Core_Web_Length / 2]),
             ("rotate", [90, 0, 90]),
         )
+        if globals().get("Core_Web_Peak", False) and globals().get("Roof_Is_Bottom", False):      # printed upside down: point down
+            mid = 2 * (Core_Bottom_Z + (taper_top_z - Core_Bottom_Z) / 2)
+            shape = trimesh.Trimesh(shape.vertices * [1, 1, -1] + [0, 0, mid], shape.faces[:, ::-1], process=False)
         turn = n * 360.0 / Core_Web_Qty
         vaulted = float(globals().get("Roof_Vault", 0.0) or 0.0) > 0
         if vaulted and "Core_Web_Bearings" in globals():

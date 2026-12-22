@@ -69,7 +69,8 @@ def configure(config_path):
     # inset from the outer radius - see lib/blickensderfer.py's Logo_Outer_Inset
     g["Logo_Outer_Inset"] = logo["outer_inset_mm"]
 
-    e = cfg["element"]
+    from roof_surface import with_preset
+    e = with_preset("postal", cfg["element"])
     g["z"] = 0.01
     g["Element_Diameter"] = e["element_diameter"]
     g["Platen_Diameter"] = e["platen_diameter"]
@@ -81,6 +82,7 @@ def configure(config_path):
     g["Roof_Offset"] = e["roof_offset"]
     g["Roof_Vault"] = float(e.get("roof_vault_deg", 0.0))      # 0 = the plain shallow roof
     g["Roof_Fillet"] = float(e.get("roof_fillet_mm", 0.8))
+    g["Roof_Style"] = str(e.get("roof_style", "arched"))   # steepen = the tested roof (roof_surface.PRESETS); see the yaml for the others
     g["Speed_Hole_ID"] = e["speed_hole_id"]
     g["Speed_Hole_Qty"] = e["speed_hole_qty"]
     g["Speed_Hole_Radial"] = e["speed_hole_radial"]
@@ -94,6 +96,10 @@ def configure(config_path):
     g["Core_Web_Width"] = e["core_web_width"]
     g["Core_Web_Qty"] = e["core_web_qty"]
     g["Core_Web_Length"] = e["core_web_length"]
+    g["Core_Web_Reach"] = float(e.get("core_web_reach_mm", 5.0))   # how far out from the axis the centre slots cut
+    g["Floor_Fillet"] = float(e.get("floor_fillet_mm", 0.0))       # steepen roof only: round the hollow's floor into hub and wall
+    g["Pin_Support_Fillet"] = float(e.get("pin_support_fillet_mm", 0.0))   # and the drive pin support's base into that floor
+    g["Core_Web_Peak"] = bool(e.get("core_web_peak", False))       # pointed slot top (45 deg) instead of a level round one
     g["Core_Secondary_ID_Offset"] = e["core_groove_d"] / 2 + g["z"]
     g["Clip_Height"] = e["clip_height"]
     g["Clip_Wire_OD"] = e["clip_wire_od"]

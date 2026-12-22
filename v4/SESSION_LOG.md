@@ -8177,3 +8177,24 @@ chamfers and notch them. Text lines are centred on their capitals; name on one l
 
 **Logo**: Routed Gothic, "© Leonard Chau 2026", V-cut, on every machine. Mignon's ring is spaced by letter width like the
 Blick's; the slugs' name line is centred on its height (its tops were cut off). Selectrics: font only.
+
+## 97. Smooth roofs with no supports inside, now the default on Blick, Postal and Bennett (2026-12-21)
+
+`roof_style: steepen` (`lib/roof_surface.py`, `steepen()`): the ceiling steepens away from the speed holes, and ribs form by
+themselves where two holes' areas meet. Hub, wall, floor and hole edges are rounded. The three passing roofs are in
+`roof_surface.PRESETS`, filled in by `with_preset()` when the style is chosen; a yaml key set by hand wins. Old styles and
+the flat roof build exactly as before (compared vertex for vertex), and existing running configs keep their own roof.
+
+| Machine | Lab run | Body | PreForm |
+|---|---|---|---|
+| Blick | x1 | 4.86 mL | none inside, also with type |
+| Postal | x1-postal | 4.83 mL | none inside |
+| Bennett | bn23-a | 3.78 mL | none inside, also with type |
+
+- Blick/Postal default = x1 with the floor's speed hole edges rounded more (x1b, about 4 mm3 less resin, floor only);
+  x1b itself has not been through PreForm.
+- `ST_END` 36 is the limit: 34 got supports.
+- Bennett: the webs between speed holes have to be curved, not straight. Straightening them removed every flat patch in our own
+  check and brought PreForm's supports back. Our overhang numbers only rank; PreForm decides.
+- Tools: `roof_lab.py` (try, measure, picture, compare), `roof_scan.py` (fast sweeps), `roof_islands.py` (mid-air starts).
+- Still to check on a real print: pin fit (Bennett about 1 mm of straight bore left at the hub pins, 0.4 mm in the wall holes).

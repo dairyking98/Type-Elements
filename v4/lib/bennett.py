@@ -120,7 +120,8 @@ def configure(config_path):
     g["Shuttle_Label1b_Radial"] = label["label1b_radial_mm"]
     g["Shuttle_Label2_Radial"] = label["label2_radial_mm"]
 
-    e = cfg["element"]
+    from roof_surface import with_preset
+    e = with_preset("bennett", cfg["element"])
     g["z"] = 0.001
     g["Platen_Diameter"] = e["platen_diameter"]
     g["Element_Diameter"] = e["element_diameter"]
@@ -146,6 +147,10 @@ def configure(config_path):
     # the plate that is the ceiling while printing: the bottom one when the element is printed top face down
     g["Roof_Is_Bottom"] = bool(cfg["build"].get("print_upside_down", False) or cfg["build"]["resin_support"])
     g["Roof_Fillet"] = float(e.get("roof_fillet_mm", 0.5))
+    g["Roof_Style"] = str(e.get("roof_style", "arched"))        # steepen = the tested roof (roof_surface.PRESETS); see the yaml for the others
+    g["Floor_Fillet"] = float(e.get("floor_fillet_mm", 0.0))    # steepen only: round the hollow's other end into hub and wall
+    g["Core_Web_Reach"] = float(e.get("core_web_reach_mm", 5.0))
+    g["Core_Web_Peak"] = bool(e.get("core_web_peak", False))
     g["Core_Groove_Qty"] = e["core_groove_qty"]
     g["Core_Groove_D"] = e["core_groove_d"]
     g["Core_Chamfer"] = e["core_chamfer"]
@@ -434,6 +439,11 @@ def HollowBody():
             profile = [(x_array[0], 0.0)] + profile[1:5] + [(x_array[4], 0.0)]
         else:
             profile = [(x_array[0], y_array[2]), (x_array[0], Element_Height), (x_array[4], Element_Height)] + profile[5:]
+        if Roof_Style == "steepen" and Floor_Fillet > 0:        # the rounded floor below is the whole other end
+            profile = [(x_array[0], 0.0), (x_array[0], Element_Height), (x_array[4], Element_Height), (x_array[4], 0.0)]
+            ends = ([(x_array[1], Element_Height - y_array[6]), (x_array[3], Element_Height - y_array[4])] if Roof_Is_Bottom
+                    else [(x_array[1], y_array[1]), (x_array[2], y_array[0]), (x_array[3], y_array[1])])     # (r, z) as printed
+            return sp.revolve_polygon(profile, sections=Surface_Fn).intersection(_roof_vault(ends), engine="manifold")
         hollow = sp.revolve_polygon(profile, sections=Surface_Fn).intersection(_roof_vault(), engine="manifold")
         return hollow if Roof_Is_Bottom else sp.union_all([hollow, *_teardrops()])
     return sp.revolve_polygon(profile, sections=Surface_Fn)
@@ -453,7 +463,14 @@ def _teardrops():
     return parts
 
 
-def _roof_vault():
+def roof_openings():
+    """(x, y, radius) of everything that goes through the roof: speed holes, then the two positioner pin holes."""
+    a = 2 * np.pi / Speed_Hole_Quantity * (np.arange(Speed_Hole_Quantity) + 0.5)
+    return ([(Speed_Hole_Radius * np.cos(t), Speed_Hole_Radius * np.sin(t), Speed_Hole_Diameter / 2) for t in a]
+            + [(0.0, s * Element_Positioner_Pin_Radius, Element_Positioner_Pin_Diameter / 2) for s in (1, -1)])
+
+
+def _roof_vault(floor_line=None):
     """The space under Bennett's vaulted roof, one smooth surface (lib/
     roof_surface.py): domes round the speed holes and the positioner pin holes,
     an arched web between each two speed holes. The two webs on the pin holes'
@@ -483,7 +500,16 @@ def _roof_vault():
             web += [arch(fork * [side, np.sign(to[1])], depth, Roof_Vault, -0.3) for side in (1, -1)]
         webs.append(web)
     crown = Element_Height - (Bottom_Countersink_Depth if Roof_Is_Bottom else Top_Countersink_Depth) - Shell_Size
-    space = space_below(ceiling(openings, webs, Roof_Vault), ri, ro, crown, Roof_Fillet)
+    if Roof_Style == "steepen":
+        from roof_surface import rounded_floor, steepen
+        floor = rounded_floor(ri, ro, floor_line, None, Floor_Fillet, roof_openings()[:Speed_Hole_Quantity],
+                              roof_openings()[Speed_Hole_Quantity:]) if floor_line else None
+        space = space_below(steepen(roof_openings()[:Speed_Hole_Quantity], Roof_Vault, piers=roof_openings()[Speed_Hole_Quantity:],
+                                    wall_holes=(Element_Diameter / 2 - Alignment_Hole_Depth + Alignment_Hole_Diameter / 2,
+                                                crown - (Element_Height - min(Alignment_Hole) if Roof_Is_Bottom else max(Alignment_Hole)),
+                                                Alignment_Hole_Diameter / 2)), ri, ro, crown, Roof_Fillet, floor=floor)
+    else:
+        space = space_below(ceiling(openings, webs, Roof_Vault), ri, ro, crown, Roof_Fillet)
     if Roof_Is_Bottom:
         space = trimesh.Trimesh(space.vertices * [1, 1, -1] + [0, 0, Element_Height], space.faces[:, ::-1], process=False)
     return space
@@ -525,6 +551,45 @@ def AlignmentHoles():
             ball = trimesh.creation.icosphere(subdivisions=2, radius=Alignment_Hole_Diameter / 2)
             ball = sp.translate(ball, [ball_r * ca, ball_r * sa, Alignment_Hole[row]])
             parts.append(ball)
+    return sp.union_all(parts)
+
+
+def AlignmentHoleEdges():
+    """Rounds the alignment holes' inner edges, with the rounded hollow only: where they open into it, and where one of
+    the row inside the roof runs into a speed hole. Less towards an end face, where only a thin lip is left."""
+    if Roof_Vault <= 0 or Roof_Style != "steepen" or Floor_Fillet <= 0:
+        return None
+    from roof_surface import HOLE_MOUTH, mouth
+    if HOLE_MOUTH <= 0:
+        return None
+    ro, r, end = Element_Diameter / 2 - Shell_Size, Alignment_Hole_Diameter / 2, Element_Diameter / 2 - Alignment_Hole_Depth
+    in_roof = Alignment_Hole.index(min(Alignment_Hole) if Roof_Is_Bottom else max(Alignment_Hole))
+    parts = []
+    for row, height in enumerate(Alignment_Hole):
+        def reach(t):
+            up = np.sin(t)                                      # room to the end face in this direction, along the radius
+            room = np.where(up > 0, Element_Height - height, height) / np.maximum(np.abs(up), 1e-3) - r
+            return np.minimum(HOLE_MOUTH, 0.4 * room)
+        for n in range(len(PLACEMENT_MAP)):
+            theta = np.radians((0.5 + n) * LATITUDE_INT)
+            if row != in_roof:
+                start = lambda x, y: np.sqrt(ro ** 2 - x ** 2)
+            else:
+                start = None
+                for hx, hy, hr in roof_openings()[:Speed_Hole_Quantity]:
+                    along, across = hx * np.cos(theta) + hy * np.sin(theta), -hx * np.sin(theta) + hy * np.cos(theta)
+                    if along > 0 and abs(across) + r + HOLE_MOUTH < hr and along + np.sqrt(hr ** 2 - across ** 2) > end:
+                        start = lambda x, y, a=along, c=across, q=hr: a + np.sqrt(q ** 2 - (x - c) ** 2)
+                if start is None:
+                    continue
+            cut = mouth(r, start, reach)                        # local x = tangential, y = up, z = outward
+            if row == in_roof:                                  # its round end narrows right at the opening: bore straight through
+                bore = sp.cylinder_z(2 * r, r + 0.05, sections=64, base_z=end)
+                cut = cut.union(bore, engine="manifold")
+            v, c, s = cut.vertices, np.cos(theta), np.sin(theta)
+            cut = trimesh.Trimesh(np.column_stack([v[:, 2] * c - v[:, 0] * s, v[:, 2] * s + v[:, 0] * c, v[:, 1] + height]),
+                                  cut.faces, process=False)
+            parts.append(cut)
     return sp.union_all(parts)
 
 
@@ -686,7 +751,7 @@ def _subtractive_parts(render_core_groove):
         TopCoreChamfer(),
         cylinder_machine.CoreEllipses(),
     ]
-    parts += [part for part in (LabelText(), RoofTaper()) if part is not None]
+    parts += [part for part in (LabelText(), RoofTaper(), AlignmentHoleEdges()) if part is not None]
     if render_core_groove:
         parts.append(_bore_grooves())
     return parts
