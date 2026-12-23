@@ -19,7 +19,7 @@ let lastStatus = { text: "Engine not started", progress: 0 };
 
 function boot() {
   if (ready) return ready;
-  worker = new Worker(new URL("engine_worker.js?v=8b4337f87f", import.meta.url), { type: "module" });
+  worker = new Worker(new URL("engine_worker.js?v=1bccaaf914", import.meta.url), { type: "module" });
   ready = new Promise((resolve, reject) => {
     worker.onmessage = ({ data }) => {
       if (data.type === "status") { lastStatus = data; statusListeners.forEach((fn) => fn(data)); return; }
@@ -106,6 +106,7 @@ export const browserEngine = {
   importSettings: (text) => call("import_settings", { text }),
   mappingUrl: (m) => urls.mapping[m] || null,
   outlines: (font, chars) => call("outlines", { font, chars }),
+  fontsCovering: (body) => call("fonts_covering", body),
   glyphs: (body) => call("glyphs", body),
   weightPreview: (body) => call("weight_preview", body),
   defaultFontDir: () => call("default_dir").then((r) => r.path),

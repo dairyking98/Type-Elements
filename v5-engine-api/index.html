@@ -118,7 +118,7 @@ job runs at a time.</li>
 <p>How the reference UI treats these (your UI may differ):</p>
 
 <ul>
-  <li><strong>Font files:</strong> keys <code class="language-plaintext highlighter-rouge">path</code>, <code class="language-plaintext highlighter-rouge">font2_path</code>, <code class="language-plaintext highlighter-rouge">font_path</code>, <code class="language-plaintext highlighter-rouge">label_font_path</code>
+  <li><strong>Font files:</strong> keys <code class="language-plaintext highlighter-rouge">path</code>, <code class="language-plaintext highlighter-rouge">font_path</code>, <code class="language-plaintext highlighter-rouge">label_font_path</code>
 and <code class="language-plaintext highlighter-rouge">legend_font_path</code> are font file paths. The reference UI shows them as
 specimens drawn in the font itself.</li>
   <li><strong>Number steps:</strong> floats step by 0.1, or finer when the current value
@@ -164,7 +164,7 @@ and row baselines. Make those look dangerous.</p>
     </tr>
     <tr>
       <td><code class="language-plaintext highlighter-rouge">PUT /api/config/{m}</code></td>
-      <td><code class="language-plaintext highlighter-rouge">{values: {key: value}, rows?: [str], preset?: str}</code></td>
+      <td><code class="language-plaintext highlighter-rouge">{values: {key: value}, rows?: [str], preset?: str, char_overrides?: {char: {..}}}</code></td>
       <td>Machine document plus <code class="language-plaintext highlighter-rouge">{changed, errors: [str]}</code>. Only changed values are written. Comments in the YAML are preserved.</td>
     </tr>
     <tr>
@@ -216,6 +216,16 @@ tune.py does.</li>
 <code class="language-plaintext highlighter-rouge">errors</code>, and every other change in the PUT still saves.</li>
 </ul>
 
+<p><strong>Per-character settings:</strong> <code class="language-plaintext highlighter-rouge">cfg.char_overrides</code>, keyed by character:
+<code class="language-plaintext highlighter-rouge">{"¢": {font_path, size_mm, dx_mm, dy_mm, snap}}</code>. Every field is optional:
+no <code class="language-plaintext highlighter-rouge">font_path</code>/<code class="language-plaintext highlighter-rouge">size_mm</code> means the main font/size, <code class="language-plaintext highlighter-rouge">dx_mm</code>/<code class="language-plaintext highlighter-rouge">dy_mm</code> nudge it
+right/up, and <code class="language-plaintext highlighter-rouge">snap: "baseline" | "descender"</code> puts the bottom of its ink on
+that line, measured in its own font. They are not schema fields. To change
+them, send the whole map as <code class="language-plaintext highlighter-rouge">char_overrides</code> in the PUT; it replaces the
+saved one. They replaced the second font (<code class="language-plaintext highlighter-rouge">font2:</code>) and the per-character
+<code class="language-plaintext highlighter-rouge">alignment:</code> keys, which are converted when a config or profile is loaded.
+A font profile carries them under the path <code class="language-plaintext highlighter-rouge">char_overrides</code>.</p>
+
 <h3 id="fonts">Fonts</h3>
 
 <table>
@@ -239,8 +249,8 @@ tune.py does.</li>
     </tr>
     <tr>
       <td><code class="language-plaintext highlighter-rouge">POST /api/weight-preview</code></td>
-      <td><code class="language-plaintext highlighter-rouge">{machine, text, weight_offset_mm, weight_join, weight_mitre_limit}</code> (+ optional <code class="language-plaintext highlighter-rouge">font</code>, <code class="language-plaintext highlighter-rouge">size_mm</code>, <code class="language-plaintext highlighter-rouge">font2</code>, <code class="language-plaintext highlighter-rouge">font2_size_mm</code>, <code class="language-plaintext highlighter-rouge">font2_chars</code> overrides)</td>
-      <td><code class="language-plaintext highlighter-rouge">{glyphs: [{char, x, adv, before, after, gone, area_before, area_after}], width, ascender, descender, size_mm, offset_mm, join, mitre_limit}</code>. Font adjustment’s preview: each character’s outline before and after the stroke-weight change, SVG path data in mm, y up, un-mirrored (as printed); draw with <code class="language-plaintext highlighter-rouge">fill-rule: evenodd</code>.</td>
+      <td><code class="language-plaintext highlighter-rouge">{machine, text, weight_offset_mm, weight_join, weight_mitre_limit}</code> (+ optional <code class="language-plaintext highlighter-rouge">font</code>, <code class="language-plaintext highlighter-rouge">size_mm</code>, <code class="language-plaintext highlighter-rouge">char_overrides</code> overrides; <code class="language-plaintext highlighter-rouge">lines: true</code> adds <code class="language-plaintext highlighter-rouge">descender_line</code>)</td>
+      <td><code class="language-plaintext highlighter-rouge">{glyphs: [{char, x, adv, before, after, gone, missing, area_before, area_after}], width, ascender, descender, descender_line, size_mm, offset_mm, join, mitre_limit}</code>. Font adjustment’s preview, and the Characters page’s character preview: each character’s outline before and after the stroke-weight change, in its own font, size and nudge (<code class="language-plaintext highlighter-rouge">char_overrides</code>), SVG path data in mm, y up, un-mirrored (as printed); draw with <code class="language-plaintext highlighter-rouge">fill-rule: evenodd</code>.</td>
     </tr>
     <tr>
       <td><code class="language-plaintext highlighter-rouge">POST /api/outlines</code></td>
@@ -248,9 +258,14 @@ tune.py does.</li>
       <td><code class="language-plaintext highlighter-rouge">{upem, ascender, descender, glyphs: {char: {d, adv} \| null}}</code>. <code class="language-plaintext highlighter-rouge">d</code> is SVG path data in font units with y pointing up, so flip it when drawing. Use this when the browser refuses a font file (<code class="language-plaintext highlighter-rouge">FontFace.load()</code> rejects); FreeType, and therefore the build, often reads such fonts fine.</td>
     </tr>
     <tr>
+      <td><code class="language-plaintext highlighter-rouge">POST /api/fonts-covering</code></td>
+      <td><code class="language-plaintext highlighter-rouge">{chars, paths: [path]}</code></td>
+      <td><code class="language-plaintext highlighter-rouge">{chars: n, lacking: {path: count}}</code>: how many of <code class="language-plaintext highlighter-rouge">chars</code> (spaces ignored) each font lacks or draws blank, -1 if FreeType can’t open it. The font picker’s “Only fonts that have every character” filter. Cached per font and character in <code class="language-plaintext highlighter-rouge">v4/output/coverage_cache.json</code> (keyed by file time and size): the first call over ~2,300 fonts takes about 30 s, after that well under a second.</td>
+    </tr>
+    <tr>
       <td><code class="language-plaintext highlighter-rouge">POST /api/glyphs</code></td>
-      <td><code class="language-plaintext highlighter-rouge">{font, chars, font2?, font2_chars?}</code></td>
-      <td><code class="language-plaintext highlighter-rouge">{status: {char: "ok"\|"missing"\|"blank"}, unused: {letters\|digits/numbers\|punctuation\|symbols: [char]}}</code>. <code class="language-plaintext highlighter-rouge">missing</code> and <code class="language-plaintext highlighter-rouge">blank</code> would build as an empty slot or a box. <code class="language-plaintext highlighter-rouge">unused</code> lists glyphs the font has that the character set doesn’t use, as swap candidates.</td>
+      <td><code class="language-plaintext highlighter-rouge">{font, chars, char_fonts?: {char: path}, unused_for?: path}</code></td>
+      <td><code class="language-plaintext highlighter-rouge">{status: {char: "ok"\|"missing"\|"blank"}, unused: {letters\|digits/numbers\|punctuation\|symbols: [char]}}</code>. <code class="language-plaintext highlighter-rouge">missing</code> and <code class="language-plaintext highlighter-rouge">blank</code> would build as an empty slot or a box. <code class="language-plaintext highlighter-rouge">unused</code> lists glyphs the font (<code class="language-plaintext highlighter-rouge">unused_for</code>, default <code class="language-plaintext highlighter-rouge">font</code>) has that the character set doesn’t use, as swap candidates.</td>
     </tr>
     <tr>
       <td><code class="language-plaintext highlighter-rouge">GET /api/default-font-dir</code></td>
@@ -270,7 +285,11 @@ tune.py does.</li>
       <li><code class="language-plaintext highlighter-rouge">target</code> is one of the machine document’s <code class="language-plaintext highlighter-rouge">targets</code>. It is also saved to the config.</li>
     </ul>
   </li>
-  <li><code class="language-plaintext highlighter-rouge">POST /api/tool/{m}</code> with body <code class="language-plaintext highlighter-rouge">{tool: "type_test" | "legend" | "coverage" | "coverage_current", chars?, font_dir?, deep?}</code>.</li>
+  <li><code class="language-plaintext highlighter-rouge">POST /api/tool/{m}</code> with body <code class="language-plaintext highlighter-rouge">{tool: "type_test" | "legend" | "coverage" | "coverage_current", text?, chars?, font_dir?, deep?}</code>.
+    <ul>
+      <li><code class="language-plaintext highlighter-rouge">text</code> (type test only) is printed instead of the configured type test text.</li>
+    </ul>
+  </li>
 </ul>
 
 <p><strong>Response:</strong> <code class="language-plaintext highlighter-rouge">application/x-ndjson</code>, one JSON object per line, until the job

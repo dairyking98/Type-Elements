@@ -5,10 +5,10 @@
 //   local   - v5/server.py on this computer. Needs the repo + Python; the
 //             default when the page is served by that server.
 // The choice is remembered per browser; setMode() switches and reloads.
-import { httpEngine } from "./engine_http.js?v=8b4337f87f";
-import { browserEngine } from "./engine_browser.js?v=8b4337f87f";
+import { httpEngine } from "./engine_http.js?v=1bccaaf914";
+import { browserEngine } from "./engine_browser.js?v=1bccaaf914";
 
-export { DEFAULT_ENGINE } from "./engine_http.js?v=8b4337f87f";
+export { DEFAULT_ENGINE } from "./engine_http.js?v=1bccaaf914";
 
 function stored() { try { return localStorage.getItem("te.engineMode"); } catch { return null; } }
 const servedByLocalEngine = location.protocol === "http:" && !location.pathname.includes("/_engine");

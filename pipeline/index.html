@@ -183,8 +183,7 @@ because it’s “the embedded end” (see the HollowSpace margin note below).</
 
 <h2 id="alignment-character-centering">Alignment (character centering)</h2>
 
-<p>Two base modes, plus two independent modified-character override groups
-layered on top - a from-scratch scheme (not a port of
+<p>Two base modes - a from-scratch scheme (not a port of
 <code class="language-plaintext highlighter-rouge">v2/lib/glyph_pipeline.scad</code>’s 4-method <code class="language-plaintext highlighter-rouge">AlignedText</code>), configured under
 <code class="language-plaintext highlighter-rouge">alignment:</code> in the YAML:</p>
 
@@ -194,11 +193,16 @@ convention v2’s native <code class="language-plaintext highlighter-rouge">hali
 plus <code class="language-plaintext highlighter-rouge">center_offset_mm</code>.</li>
   <li><code class="language-plaintext highlighter-rouge">mode: left</code> - no centering shift, just <code class="language-plaintext highlighter-rouge">left_offset_mm</code> (0 = the
 glyph’s natural FreeType pen origin, unmoved).</li>
-  <li><code class="language-plaintext highlighter-rouge">modified_left_chars</code> (default <code class="language-plaintext highlighter-rouge">"!,.;:)"</code>) get an <em>additional</em> shift of
-<code class="language-plaintext highlighter-rouge">-modified_left_offset_mm</code>; <code class="language-plaintext highlighter-rouge">modified_right_chars</code> (default <code class="language-plaintext highlighter-rouge">"("</code>) get
-<code class="language-plaintext highlighter-rouge">+modified_right_offset_mm</code>. A character matching both resolves to the
-left group (checked first).</li>
 </ul>
+
+<p>Anything for one character lives in <code class="language-plaintext highlighter-rouge">char_overrides:</code>, keyed by character
+(<code class="language-plaintext highlighter-rouge">lib/char_overrides.py</code>): its own <code class="language-plaintext highlighter-rouge">font_path</code> / <code class="language-plaintext highlighter-rouge">size_mm</code>, a <code class="language-plaintext highlighter-rouge">dx_mm</code> /
+<code class="language-plaintext highlighter-rouge">dy_mm</code> nudge (right / up), and <code class="language-plaintext highlighter-rouge">snap: baseline | descender</code>, which puts
+the bottom of its ink on that line, measured in its own font when the
+config loads. Every machine reads it the same way. It replaced (2026-10-26)
+the second font (<code class="language-plaintext highlighter-rouge">font2:</code>), the <code class="language-plaintext highlighter-rouge">modified_left/right_chars</code> groups, the
+caret drop, the underscore lift, the per-sign raise and the Selectric
+<code class="language-plaintext highlighter-rouge">custom_h/v</code> groups; old configs and profiles are converted on load.</p>
 
 <p>All offsets default to <code class="language-plaintext highlighter-rouge">0.0</code> (no-op) until set in the config.</p>
 

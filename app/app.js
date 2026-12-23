@@ -1,29 +1,33 @@
 import { createApp, reactive, ref, computed, watch, nextTick, onMounted } from "vue";
-import { engine } from "./engine.js?v=8b4337f87f";
-import { Viewer } from "./viewer.js?v=8b4337f87f";
-import { progressTracker } from "./progress.js?v=8b4337f87f";
-import * as fontsync from "./fontsync.js?v=8b4337f87f";
-import * as localfonts from "./localfonts.js?v=8b4337f87f";
-import { missingIn } from "./coverage.js?v=8b4337f87f";
-import { zip, readZipText } from "./zip.js?v=8b4337f87f";
+import { engine } from "./engine.js?v=1bccaaf914";
+import { Viewer } from "./viewer.js?v=1bccaaf914";
+import { progressTracker } from "./progress.js?v=1bccaaf914";
+import * as fontsync from "./fontsync.js?v=1bccaaf914";
+import * as localfonts from "./localfonts.js?v=1bccaaf914";
+import { missingIn } from "./coverage.js?v=1bccaaf914";
+import { zip, readZipText } from "./zip.js?v=1bccaaf914";
 
 // ---------------------------------------------------------------- grouping
 // tune.py's per-machine sections (plus the controls it built by hand),
 // regrouped by what the user is doing. A machine only sees groups it has
 // something in; any section no group claims lands in Element.
 const GROUPS = [
-  { id: "typeface", label: "Typeface", icon: "Aa", sections: ["Font & Alignment", "Type test"], custom: "profiles",
-    blurb: "Pick a font and size it - a type test shows it flat, like a printed page. When you like it, save it as a profile, then render and print." },
-  { id: "adjust", label: "Font adjustment", icon: "◐", sections: ["Font adjustment"],
+  // ids stay as they were (remembered in te.group); labels and order follow
+  // the work: the characters the element carries, then the font that draws
+  // them (its picker can show only fonts that have them all), then how heavy
+  // it all cuts
+  { id: "layout", label: "Characters", icon: "⌨", sections: ["Character", "Row baselines"], custom: "layout",
+    blurb: "Which character sits in which slot, drawn in the real font - anything the font lacks is flagged red. Click a character to give it its own font, size, nudge or snap." },
+  { id: "typeface", label: "Font", icon: "Aa", sections: ["Font & Alignment", "Type test"], custom: "profiles",
+    blurb: "Pick the main font and size it - a type test shows it flat, like a printed page. When you like it, save it as a profile, then render and print." },
+  { id: "adjust", label: "Stroke weight", icon: "◐", sections: ["Font adjustment"],
     blurb: "Thin or thicken the font's strokes - for a face that prints or looks too heavy (or too light) on this machine. The preview shows each character before and after, as it will be cut." },
-  { id: "layout", label: "Layout", icon: "⌨", sections: ["Character", "Row baselines"], custom: "layout",
-    blurb: "Which character sits in which slot, drawn in the real font. Anything the font lacks is flagged red." },
   { id: "element", label: "Element", icon: "◎", sections: ["Cosmetics", "Bands", "Ticks", "Cut groove & rib fit", "Element", "Per-row and per-half values"],
     blurb: "Physical dimensions of the element body - mostly real machine measurements." },
   { id: "branding", label: "Logo & label", icon: "✎", sections: ["Logo", "Label"],
     blurb: "Text and marks engraved on the element itself." },
-  { id: "print", label: "Print prep", icon: "⬓", sections: ["Build", "Rib print", "Resin"],
-    blurb: "Resin supports, print orientation, and the overhang check that runs after every build." },
+  { id: "print", label: "Build", icon: "⬓", sections: ["Build", "Rib print", "Resin"],
+    blurb: "How the element is built and printed: inside roof, print orientation, resin supports, and the overhang check that runs after every build." },
   { id: "quality", label: "Quality", icon: "◆", sections: ["Quality"],
     blurb: "Facet counts and tessellation. Higher is smoother and slower." },
   { id: "tools", label: "Tests & tools", icon: "⚙", sections: ["Calibration", "Gauge"], custom: "tools",
@@ -31,7 +35,7 @@ const GROUPS = [
 ];
 const TOOL_SECTIONS = ["Legend", "Legend output"];   // drawn inside the Tools page's own cards
 const HALF_KEYS = new Set(["pin_theta", "tube_od_mm"]);   // [left, right] lists, not per-row
-const FONT_KEYS = new Set(["path", "font2_path", "font_path", "label_font_path", "legend_font_path", "label_font_override", "label_no_font_override"]);
+const FONT_KEYS = new Set(["path", "font_path", "label_font_path", "legend_font_path", "label_font_override", "label_no_font_override"]);
 
 // ---------------------------------------------------------------- fonts
 const faces = reactive({});   // path -> css family name once loaded | "error"
@@ -111,8 +115,8 @@ const hex = (c) => "U+" + c.codePointAt(0).toString(16).toUpperCase().padStart(4
 // ---------------------------------------------------------------- state
 const S = reactive({
   machines: [], machine: localStorage.getItem("te.machine") || null,
-  data: null, edits: {}, rows: null, preset: null, group: localStorage.getItem("te.group") || "typeface", search: "",
-  glyphs: { status: {}, unused: {} }, sel: null, profiles: [],
+  data: null, edits: {}, rows: null, preset: null, group: localStorage.getItem("te.group") || "layout", search: "",
+  glyphs: { status: {}, unused: {} }, sel: null, profiles: [], overrides: null,
   job: { running: false, label: "", progress: 0, state: "", elapsed: 0, log: [], partial: "", issues: [],
          phase: "", eta: null },
   build: { target: "element", crossSection: false, crossAngle: 0, cutBodies: false, stl: null, last: null },
@@ -142,9 +146,31 @@ const fieldsByKey = computed(() => {
   return m;
 });
 const val = (key) => (key in S.edits ? S.edits[key] : fieldsByKey.value[key]?.value);
-const dirty = computed(() => Object.keys(S.edits).length > 0 || S.rows !== null);
+const dirty = computed(() => Object.keys(S.edits).length > 0 || S.rows !== null || S.overrides !== null);
 const layoutRows = computed(() => S.rows ?? S.data?.cfg?.layout?.rows ?? null);
-const font2Chars = computed(() => String(val("font2_chars") ?? ""));
+// Per-character settings (engine char_overrides): {char: {font_path, size_mm,
+// dx_mm, dy_mm, snap}}, set on the Characters page by clicking a character (the
+// caret and underscore also from the Font card). S.overrides is the unsaved
+// map, null = as saved - like S.rows.
+const charOverrides = computed(() => S.overrides ?? S.data?.cfg?.char_overrides ?? {});
+const ov = (c) => charOverrides.value[c] || {};
+const charFonts = computed(() => Object.fromEntries(Object.entries(charOverrides.value)
+  .filter(([, e]) => e.font_path).map(([c, e]) => [c, e.font_path])));
+const pathFor = (c) => ov(c).font_path || val("path");
+const canon = (m) => JSON.stringify(Object.keys(m || {}).sort().map((c) => [c, Object.keys(m[c]).sort().map((k) => [k, m[c][k]])]));
+function setOverrides(all) {
+  S.overrides = canon(all) === canon(S.data?.cfg?.char_overrides) ? null : all;
+  refreshGlyphs();
+}
+// patch one character's entry; "" / null / 0 (for numbers) removes a field,
+// and a character left with nothing set drops out of the map
+function setOverride(c, patch) {
+  const all = JSON.parse(JSON.stringify(charOverrides.value));
+  const e = { ...(all[c] || {}), ...patch };
+  for (const [k, v] of Object.entries(e)) if (v === "" || v == null || v === 0 || (typeof v === "number" && !Number.isFinite(v))) delete e[k];
+  if (Object.keys(e).length) all[c] = e; else delete all[c];
+  setOverrides(all);
+}
 // A section only some build targets use (engine section_targets, e.g.
 // Hammond's cut-groove settings) is hidden for the others.
 const sectionApplies = (name) => {
@@ -181,7 +207,7 @@ async function loadMachine(m, force = false) {
   S.machine = m;
   localStorage.setItem("te.machine", m);
   S.data = await withSyncedFonts(m, await engine.config(m));
-  S.edits = {}; S.rows = null; S.preset = null; S.sel = null;
+  S.edits = {}; S.rows = null; S.preset = null; S.sel = null; S.overrides = null;
   S.job.log = []; S.job.issues = []; S.job.state = ""; S.job.progress = 0;
   S.build.target = S.data.target;
   S.coverage.chars = (layoutRows.value || []).join("");
@@ -245,29 +271,42 @@ const HelpButton = {
     :title="helpShown(k) ? 'Hide help' : help" @click.prevent.stop="toggleHelp(k)">i</button>`,
 };
 
+// The "re-render the type sample after every change" switch - one setting
+// (S.typeTestAuto, remembered), shown beside every button that renders the
+// type sample, so it can be turned off right where it gets in the way.
+const toggleTypeTestAuto = (v) => { S.typeTestAuto = v; try { localStorage.setItem("te.typeTestAuto", v ? "1" : ""); } catch {} };
+const AutoSampleSwitch = {
+  setup: () => ({ S, toggleTypeTestAuto }),
+  template: `<label class="switch auto-sample" title="Render the type sample again a moment after every change you make - off: only when you press the button">
+    <input type="checkbox" :checked="S.typeTestAuto" @change="toggleTypeTestAuto($event.target.checked)"><span>Auto-update</span></label>`,
+};
+
 function setVal(key, v) {
   const orig = fieldsByKey.value[key]?.value;
   const same = JSON.stringify(v) === JSON.stringify(orig) || (typeof orig === "number" && v !== "" && Number(v) === orig);
   if (same) delete S.edits[key]; else S.edits[key] = v;
-  if (FONT_KEYS.has(key) || key === "font2_chars") refreshGlyphs();
+  if (FONT_KEYS.has(key)) refreshGlyphs();
 }
 
 async function save() {
   if (!dirty.value) return true;
   // a plain copy: edited lists/rows are reactive proxies, which the
   // in-browser engine's worker can't receive (DataCloneError)
-  const body = JSON.parse(JSON.stringify({ values: S.edits, ...(S.rows !== null ? { rows: S.rows, preset: S.preset } : {}) }));
+  const body = JSON.parse(JSON.stringify({ values: S.edits, ...(S.rows !== null ? { rows: S.rows, preset: S.preset } : {}),
+                                           ...(S.overrides !== null ? { char_overrides: S.overrides } : {}) }));
   let res;
   try { res = await engine.save(S.machine, body); } catch (e) { toast(String(e), "bad"); return false; }
-  S.data = await withSyncedFonts(S.machine, res); S.edits = {}; S.rows = null; S.preset = null;
+  S.data = await withSyncedFonts(S.machine, res); S.edits = {}; S.rows = null; S.preset = null; S.overrides = null;
   if ((res.errors || []).length) { toast(res.errors.join(" · "), "bad"); refreshGlyphs(); return false; }
   toast(`Saved ${res.changed ?? ""} change${res.changed === 1 ? "" : "s"}`.replace("  ", " "), "ok");
-  engine.profiles(S.machine).then((p) => (S.profiles = p));
+  // awaited: a list fetched in the background could land after a profile
+  // saved right after this (ProfilesCard.saveAs) and hide it again
+  try { S.profiles = await engine.profiles(S.machine); } catch {}
   refreshGlyphs();
   return true;
 }
 
-function discard() { S.edits = {}; S.rows = null; S.preset = null; refreshGlyphs(); }
+function discard() { S.edits = {}; S.rows = null; S.preset = null; S.overrides = null; refreshGlyphs(); }
 
 async function openConfigs() { S.configs = await engine.configs(S.machine); }
 async function openConfig(path) {
@@ -300,7 +339,7 @@ async function importSettings(file) {
 async function resetToMaster() {
   if (!confirm(`Replace ${S.data.label}'s running config with the master defaults? Every customization for this machine is lost.`)) return;
   S.data = await engine.reset(S.machine);
-  S.edits = {}; S.rows = null; refreshGlyphs();
+  S.edits = {}; S.rows = null; S.overrides = null; refreshGlyphs();
   toast("Reset to master defaults");
 }
 
@@ -311,7 +350,7 @@ function refreshGlyphs() {
     const rows = layoutRows.value;
     if (!rows) { S.glyphs = { status: {}, unused: {} }; return; }
     try {
-      S.glyphs = await engine.glyphs({ font: val("path"), font2: val("font2_path"), font2_chars: font2Chars.value, chars: rows.join("") });
+      S.glyphs = await engine.glyphs({ font: val("path"), char_fonts: charFonts.value, chars: rows.join("") });
     } catch { S.glyphs = { status: {}, unused: {} }; }
   }, 250);
 }
@@ -397,9 +436,15 @@ function runBuild(fast) {
     b.stl = await viewer.load(engine.stlUrl(S.machine));
   }, fast ? "preview" : "render");
 }
-const runTypeTest = () => runJob("Type test", (on) => engine.tool(S.machine, { tool: "type_test" }, on), async () => {
-  S.build.stl = await viewer.load(engine.stlUrl(S.machine), { top: true });
-}, "type_test");
+// text: what to print instead of the configured type test text (the Layout
+// page prints the row a character sits in); re-renders after a change reuse it
+let typeTestText = null;
+const runTypeTest = (text) => {
+  typeTestText = typeof text === "string" && text.trim() ? text : null;
+  return runJob("Type test", (on) => engine.tool(S.machine, { tool: "type_test", ...(typeTestText ? { text: typeTestText } : {}) }, on), async () => {
+    S.build.stl = await viewer.load(engine.stlUrl(S.machine), { top: true });
+  }, "type_test");
+};
 const runLegend = () => runJob("Legend", (on) => engine.tool(S.machine, { tool: "legend" }, on),
   async () => { S.legendStamp = Date.now(); S.legendSettings = await engine.settingsFile(S.machine, { last_build: { kind: "legend", name: fileStem("legend") }, engine: engine.kind, app: APP_VERSION }).catch(() => null); });
 
@@ -584,7 +629,11 @@ const FontField = {
     const path = computed(() => val(props.f.key) || "");
     const fam = computed(() => fontFamily(path.value));
     const changed = computed(() => props.f.key in S.edits);
-    const pick = () => { S.picker = { key: props.f.key, label: props.f.label, current: path.value, sample: props.sample }; };
+    // the main font's picker can show only fonts that have every character
+    // the layout uses (those given their own font excluded)
+    const layoutChars = () => (layoutRows.value || []).join("").split("").filter((c) => !(charOverrides.value[c] || {}).font_path).join("");
+    const pick = () => { S.picker = { key: props.f.key, label: props.f.label, current: path.value, sample: props.sample,
+                                      chars: props.f.key === "path" ? layoutChars() : "" }; };
     const substituted = computed(() => (S.data.font_substitutions || []).find((s) => s.key === props.f.key && s.to === path.value));
     return { S, path, fam, changed, pick, fontLabel, setVal, famStyle, substituted, baseName, helpShown };
   },
@@ -597,7 +646,7 @@ const FontField = {
         <template v-else-if="substituted.kind === 'bundled' || baseName(substituted.from) === baseName(substituted.to)">Using the copy of {{ fontLabel(substituted.to) }} that ships with the app - this config's own file is on another computer.</template>
         <template v-else>"{{ fontLabel(substituted.from) }}" isn't in this browser - using {{ fontLabel(substituted.to) }} for now. Sync a fonts folder that has it (Choose… below), or choose another font.</template>
       </div>
-      <div v-if="!path" class="font-missing" style="color:var(--text-3)">No font set{{ f.key === 'font2_path' ? ' - these characters use the main font.' : '.' }}</div>
+      <div v-if="!path" class="font-missing" style="color:var(--text-3)">No font set.</div>
       <div v-else class="spec" :style="fam === null ? { opacity: .35 } : {}">
         <div class="name"><FontText :path="path" :text="fontLabel(path)" /></div>
         <div class="sample"><FontText :path="path" :text="sample || 'AaBbCc 0123456789 &?!'" /></div>
@@ -623,7 +672,6 @@ const SectionCard = {
     const sampleFor = (key) => {
       const c = S.data.cfg;
       if (key === "path") return (layoutRows.value || []).join("\n") || null;   // one line per keyboard row
-      if (key === "font2_path") return font2Chars.value || null;
       if (key === "font_path") return c.logo?.text || [c.label?.label1, c.label?.label2].filter(Boolean).join("  ") || null;
       if (key === "label_font_path") return [c.label?.label1, c.label?.label2, c.label?.text].filter(Boolean).join("  ") || null;
       return null;
@@ -650,22 +698,34 @@ const SectionCard = {
         <FontField v-for="f in fonts" :key="f.key" :f="f" :sample="sampleFor(f.key)" />
         <FieldInput v-for="f in plain" :key="f.key" :f="f" />
       </div>
-      <div v-if="lists.length" class="help" style="margin-top:12px">Edited on the Layout page: {{ lists.map(f => f.label).join(', ') }}.</div>
+      <div v-if="lists.length" class="help" style="margin-top:12px">Edited on the Characters page: {{ lists.map(f => f.label).join(', ') }}.</div>
       <slot></slot>
     </div>
   </section>`,
 };
 
-// The Typeface page's main card. Most people only change the font and its
-// size, so those are all it shows; everything else that shapes the
-// characters (alignment nudges, caret and underscore, the second font,
-// draft angle) is one click away under Advanced.
+// The Font page's main card. Most people only change the font and its
+// size, so those are all it shows; alignment and draft angle are one click
+// away under Advanced, with the caret drop and underscore lift - shortcuts
+// to the "^" and "_" entries of the per-character settings, which every
+// other character gets on the Characters page.
 const SIMPLE_FONT_KEYS = ["path", "size_mm", "composer_cap_height", "draft_angle_deg"];
 const FontCard = {
   props: ["s"],
-  components: { FieldInput, FontField },
+  components: { FieldInput, FontField, HelpButton, AutoSampleSwitch },
   setup(props) {
     const simple = computed(() => SIMPLE_FONT_KEYS.map((k) => props.s.fields.find((f) => f.key === k)).filter(Boolean));
+    const caretAuto = computed(() => ov("^").snap === "descender");
+    const caretDrop = computed(() => -(ov("^").dy_mm || 0) + 0);
+    const underLift = computed(() => ov("_").dy_mm || 0);
+    const num = (v) => (v === "" || isNaN(Number(v)) ? null : Number(v));
+    const setCaretDrop = (v) => { if (num(v) !== null) setOverride("^", { dy_mm: -num(v) + 0 }); };
+    const setUnderLift = (v) => { if (num(v) !== null) setOverride("_", { dy_mm: num(v) }); };
+    const charChanged = (c) => S.overrides !== null && canon({ c: ov(c) }) !== canon({ c: (S.data.cfg.char_overrides || {})[c] || {} });
+    const toLayout = () => { S.group = "layout"; try { localStorage.setItem("te.group", "layout"); } catch {} };
+    const CARET_HELP = "Puts the bottom of \"^\" on the font's descender line (the bottom of p q g j y) - the low caret of a struck typewriter face. Fonts draw U+005E up near cap height, where it doubles as the circumflex accent.";
+    const DROP_HELP = "Moves \"^\" down (negative = up), on top of auto-drop if that is on.";
+    const LIFT_HELP = "Shifts \"_\" up. Many fonts sink U+005F below the baseline to clear descenders, which drops it out of the struck character cell. 0 = the font's own position.";
     const adv = computed(() => props.s.fields.filter((f) => !SIMPLE_FONT_KEYS.includes(f.key) && !f.list));
     const advFonts = computed(() => adv.value.filter((f) => FONT_KEYS.has(f.key)));
     const advPlain = computed(() => adv.value.filter((f) => !FONT_KEYS.has(f.key)));
@@ -673,12 +733,14 @@ const FontCard = {
     const toggle = (open) => { S.fontAdvanced = open; try { localStorage.setItem("te.fontAdvanced", open ? "1" : ""); } catch {} };
     const sample = computed(() => (layoutRows.value || []).join("\n") || null);
     const active = computed(() => S.profiles.find((p) => p.active && !p.builtin) || S.profiles.find((p) => p.active));
-    return { S, simple, advFonts, advPlain, advChanged, toggle, sample, active, FONT_KEYS, runTypeTest, fontsync };
+    return { S, simple, advFonts, advPlain, advChanged, toggle, sample, active, FONT_KEYS, runTypeTest, fontsync,
+             caretAuto, caretDrop, underLift, setCaretDrop, setUnderLift, setOverride, charChanged, toLayout, stepOf, helpShown,
+             CARET_HELP, DROP_HELP, LIFT_HELP };
   },
   template: `
   <section class="card" id="font-card">
     <div class="card-head"><h2>Font</h2><span class="sub">{{ active ? 'Profile: ' + active.name : 'Custom settings' }}</span>
-      <span class="spacer"></span>
+      <span class="spacer"></span><AutoSampleSwitch />
       <button class="btn small" :disabled="S.job.running" @click="runTypeTest" title="A flat plate of text in this font - quick to render, shown from above">Type test</button></div>
     <div class="card-body">
       <div v-if="S.sync.status === 'needs-permission'" class="note info" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
@@ -695,14 +757,31 @@ const FontCard = {
   <section class="card advanced" :class="{ folded: !S.fontAdvanced }">
     <div class="card-head fold" @click="toggle(!S.fontAdvanced)" :title="(S.fontAdvanced ? 'Hide' : 'Show') + ' these settings'">
       <span class="fold-arrow">{{ S.fontAdvanced ? '▾' : '▸' }}</span>
-      <h2>Advanced font settings</h2><span class="sub">alignment, caret and underscore, second font</span>
-      <span v-if="advChanged && !S.fontAdvanced" class="chip dirty">{{ advChanged }} changed</span>
+      <h2>Alignment &amp; draft</h2><span class="sub">centering, caret and underscore, draft angle</span>
+      <span v-if="(advChanged + charChanged('^') + charChanged('_')) && !S.fontAdvanced" class="chip dirty">{{ advChanged + charChanged('^') + charChanged('_') }} changed</span>
     </div>
     <div class="card-body" v-if="S.fontAdvanced">
       <div class="fields">
         <FontField v-for="f in advFonts" :key="f.key" :f="f" />
         <FieldInput v-for="f in advPlain" :key="f.key" :f="f" />
+        <div class="field">
+          <div class="switch-row"><label class="switch"><input type="checkbox" :checked="caretAuto" @change="setOverride('^', { snap: $event.target.checked ? 'descender' : null })">
+            <span>Auto-drop caret</span><span v-if="charChanged('^')" class="changed"></span></label><HelpButton k="ov_caret_auto" :help="CARET_HELP" /></div>
+          <div v-if="helpShown('ov_caret_auto')" class="help">{{ CARET_HELP }}</div>
+        </div>
+        <div class="field">
+          <label for="i-ov-caret">Caret drop (mm)<span v-if="charChanged('^')" class="changed"></span><HelpButton k="ov_caret_drop" :help="DROP_HELP" /></label>
+          <input id="i-ov-caret" class="input" type="number" :step="stepOf(caretDrop)" :value="caretDrop" @input="setCaretDrop($event.target.value)">
+          <div v-if="helpShown('ov_caret_drop')" class="help">{{ DROP_HELP }}</div>
+        </div>
+        <div class="field">
+          <label for="i-ov-under">Underscore lift (mm)<span v-if="charChanged('_')" class="changed"></span><HelpButton k="ov_under_lift" :help="LIFT_HELP" /></label>
+          <input id="i-ov-under" class="input" type="number" :step="stepOf(underLift)" :value="underLift" @input="setUnderLift($event.target.value)">
+          <div v-if="helpShown('ov_under_lift')" class="help">{{ LIFT_HELP }}</div>
+        </div>
       </div>
+      <p class="help" style="margin:12px 0 0">Any other character - a different font where this one lacks it, its own size, a nudge -
+        <a href="#" @click.prevent="toLayout">click it on the Characters page</a>. The caret and underscore settings above are the same as clicking ^ and _ there.</p>
     </div>
   </section>`,
 };
@@ -748,6 +827,17 @@ const ProfilesCard = {
       let n = 0;
       const missing = [];
       for (const [path, v] of Object.entries(p.values)) {
+        if (path === "char_overrides") {
+          const all = JSON.parse(JSON.stringify(v || {}));
+          for (const e of Object.values(all)) {
+            if (!e.font_path) continue;
+            const r = await resolveFont(e.font_path).catch(() => ({ path: e.font_path, kind: "missing" }));
+            if (r.kind === "missing") missing.push(fontLabel(e.font_path));
+            e.font_path = r.path;
+          }
+          setOverrides(all); n++;
+          continue;
+        }
         const key = byPath[path];
         if (!key) continue;
         let value = v;
@@ -763,8 +853,9 @@ const ProfilesCard = {
     };
     const saveAs = async (nm = name.value.trim()) => {
       if (!nm) return;
-      if (!(await save())) return;
-      S.profiles = await engine.saveProfile(S.machine, nm);
+      if (!(await save())) return;   // save() already shows why; the profile would hold the old settings
+      try { S.profiles = await engine.saveProfile(S.machine, nm); }
+      catch (e) { toast(`Profile "${nm}" not saved: ${e.message || e}`, "bad"); return; }
       toast(`Saved profile "${nm}"`, "ok"); name.value = "";
     };
     // overwrite the active profile with the current settings
@@ -783,7 +874,7 @@ const ProfilesCard = {
   <section class="card" id="profiles-card">
     <div class="card-head"><h2>Font profiles</h2><span class="sub">{{ active ? (dirty ? 'Edited from ' : 'Using ') + active.name : 'Current settings match no profile' }}</span></div>
     <div class="card-body">
-      <p class="help" style="margin-top:0">A profile is a font plus everything on the Font card. Click one to switch to it; save one when you find a setting you like, and it's there for every machine.</p>
+      <p class="help" style="margin-top:0">A profile is a font plus everything on the Font card, and each character's own settings (Characters page) and the stroke weight. Click one to switch to it; save one when you find a setting you like, and it's there for every machine.</p>
       <div class="profile-list">
         <div v-for="p in [...mine, ...builtin]" :key="p.name" class="profile" :class="{ on: p.active }" :title="p.active ? 'The current settings' : 'Switch to this profile'" @click="!p.active && renaming !== p.name && apply(p)">
           <template v-if="renaming === p.name">
@@ -811,16 +902,150 @@ const ProfilesCard = {
   </section>`,
 };
 
+// The Characters page's per-character settings: click a character and strike it
+// in another font or size, nudge it, or snap it onto the baseline / the
+// descender line - with a live 2D preview between neighbours (the engine's
+// weight_preview, so it is the outline that gets cut). Keyed by character
+// (engine char_overrides), so it applies wherever that character sits.
+const CHAR_WEIGHT_KEYS = ["weight_offset_mm", "weight_algorithm", "weight_join", "weight_mitre_limit",
+                          "skeleton_vertical_weight", "skeleton_horizontal_weight"];
+const SNAPS = [
+  { id: null, label: "Off", help: "Where the font puts it." },
+  { id: "baseline", label: "Baseline", help: "The bottom of its ink sits on the baseline - e.g. a per sign or fraction from another font." },
+  { id: "descender", label: "Descender", help: "The bottom of its ink sits on the descender line (the bottom of p q g j y) - the low caret of a struck typewriter face." },
+];
+const CharCard = {
+  props: ["c", "row"],
+  components: { FontText, AutoSampleSwitch },
+  setup(props) {
+    const e = computed(() => ov(props.c));
+    const has = computed(() => Object.keys(e.value).length > 0);
+    const mainSize = computed(() => {
+      const mm = val("size_mm"), cap = val("composer_cap_height");
+      return Number(mm != null && mm !== "" ? mm : cap != null ? Number(cap) / 2.834 : 3);
+    });
+    const fontPath = computed(() => e.value.font_path || val("path"));
+    const chooseFont = () => {
+      S.picker = { key: "char:" + props.c, label: `Font for ${props.c}`, current: fontPath.value, sample: `${props.c} H${props.c}x`, chars: props.c,
+                   onPick: (p) => setOverride(props.c, { font_path: p === val("path") ? null : p }) };
+    };
+    const sliders = computed(() => {
+      const m = mainSize.value;
+      return [
+        { k: "size_mm", label: "Size", unit: "mm", min: +(m * 0.4).toFixed(2), max: +(m * 2).toFixed(2), step: 0.01, def: +m.toFixed(4),
+          help: "Its own size - the main size when left alone." },
+        { k: "dx_mm", label: "Nudge right", unit: "mm", min: -1.5, max: 1.5, step: 0.01, def: 0, help: "Moves it sideways in its slot - negative = left." },
+        { k: "dy_mm", label: "Nudge up", unit: "mm", min: -3, max: 3, step: 0.01, def: 0, help: "Moves it up - negative = down. Adds to the snap." },
+      ];
+    });
+    const value = (sl) => e.value[sl.k] ?? sl.def;
+    const set = (sl, v) => {
+      if (v === "" || isNaN(Number(v))) return;
+      let n = Number(v);
+      if (sl.k === "size_mm" && Math.abs(n - mainSize.value) < 1e-9) n = null;   // the main size: nothing to store
+      setOverride(props.c, { [sl.k]: n });
+    };
+    const clamp = (sl, v) => Math.min(sl.max, Math.max(sl.min, v));
+    const reset = () => { const all = JSON.parse(JSON.stringify(charOverrides.value)); delete all[props.c]; setOverrides(all); };
+    // live preview: the character between H and p, so the baseline and the
+    // descender line both have something to read against
+    const prev = ref(null), err = ref(""), busy = ref(false);
+    const text = computed(() => `H${props.c}p`);
+    let timer = null, seq = 0;
+    const refresh = () => {
+      clearTimeout(timer);
+      timer = setTimeout(async () => {
+        const my = ++seq;
+        busy.value = true;
+        try {
+          const w = Object.fromEntries(CHAR_WEIGHT_KEYS.filter((k) => val(k) != null && val(k) !== "").map((k) => [k, val(k)]));
+          const r = await engine.weightPreview({ machine: S.machine, text: text.value, font: val("path"), size_mm: mainSize.value,
+                                                 char_overrides: JSON.parse(JSON.stringify(charOverrides.value)), lines: true, ...w });
+          if (my === seq) { prev.value = r; err.value = ""; }
+        } catch (x) { if (my === seq) err.value = x.message || String(x); }
+        if (my === seq) busy.value = false;
+      }, 120);
+    };
+    watch(() => [props.c, JSON.stringify(charOverrides.value), val("path"), mainSize.value, S.machine, ...CHAR_WEIGHT_KEYS.map(val)],
+          refresh, { immediate: true });
+    const box = computed(() => {
+      const p = prev.value;
+      if (!p || !p.glyphs.length) return null;
+      const top = (p.ascender ?? p.size_mm) + 0.3;
+      const bot = Math.min(p.descender ?? -p.size_mm * 0.3, p.descender_line ?? 0) - 0.3;
+      return `-0.3 ${-top} ${p.width + 0.6} ${top - bot}`;
+    });
+    const missing = computed(() => prev.value?.glyphs?.[1]?.missing);
+    const typeTest = () => runTypeTest(props.row);
+    return { S, e, has, fontPath, chooseFont, sliders, value, set, clamp, reset, prev, err, busy, box, missing, typeTest,
+             setOverride, fontLabel, SNAPS, helpShown };
+  },
+  template: `
+  <div class="char-card">
+    <div class="char-card-head"><h3>How <b class="ch">{{ c }}</b> is struck</h3>
+      <span class="sub">{{ has ? 'its own settings' : 'like every other character' }}</span><span class="spacer"></span>
+      <button v-if="has" class="btn small ghost" @click="reset" title="Back to the main font, size and position">Reset</button></div>
+    <p class="help" style="margin:0 0 10px">These belong to {{ c }} itself - wherever it sits in the layout - and travel with a font profile.</p>
+    <div class="char-font">
+      <div class="name"><FontText :path="fontPath" :text="fontLabel(fontPath)" /><span v-if="!e.font_path" class="help"> · main font</span></div>
+      <span class="spacer"></span>
+      <button class="btn small" @click="chooseFont" title="Strike this character in another font">Choose font…</button>
+      <button v-if="e.font_path" class="btn small ghost" @click="setOverride(c, { font_path: null })">Use main font</button>
+    </div>
+    <div v-if="missing" class="note bad" style="margin:8px 0">{{ fontLabel(fontPath) }} has no {{ c }} - choose a font that has it.</div>
+    <div v-for="sl in sliders" :key="sl.k" class="wslider">
+      <div class="wslider-head">
+        <label :for="'cs-' + sl.k">{{ sl.label }}</label>
+        <span v-if="sl.k in e" class="dot-changed" title="Its own value">●</span>
+        <span class="spacer"></span>
+        <input :id="'cs-' + sl.k" class="input wv" type="number" :step="sl.step" :value="+value(sl).toFixed(4)" @change="set(sl, $event.target.value)" title="Any value">
+        <span class="wl">{{ sl.unit }}</span>
+        <button class="btn small ghost" :disabled="!(sl.k in e)" @click="setOverride(c, { [sl.k]: null })" :title="'Back to ' + sl.def">↺</button>
+      </div>
+      <input type="range" class="wrange" :min="sl.min" :max="sl.max" :step="sl.step" :value="clamp(sl, value(sl))"
+        @input="set(sl, $event.target.value)" :aria-label="sl.label" :title="sl.help">
+    </div>
+    <div class="field" style="margin-bottom:12px">
+      <label>Snap</label>
+      <div class="seg show small" role="radiogroup" aria-label="Snap">
+        <button v-for="sn in SNAPS" :key="sn.label" role="radio" :aria-checked="(e.snap || null) === sn.id" :class="{ on: (e.snap || null) === sn.id }"
+          :title="sn.help" @click="setOverride(c, { snap: sn.id })">{{ sn.label }}</button>
+      </div>
+      <div class="help">{{ SNAPS.find(sn => sn.id === (e.snap || null)).help }}</div>
+    </div>
+    <div class="weight-paper" :class="{ busy }">
+      <svg v-if="box" :viewBox="box" preserveAspectRatio="xMidYMid meet" role="img" :aria-label="'Preview of ' + c">
+        <line x1="-0.3" :x2="prev.width + 0.3" y1="0" y2="0" class="wp-base" />
+        <line v-if="prev.descender_line != null" x1="-0.3" :x2="prev.width + 0.3" :y1="-prev.descender_line" :y2="-prev.descender_line" class="wp-base wp-desc" />
+        <g v-for="(g, i) in prev.glyphs" :key="i" :transform="'translate(' + g.x + ',0) scale(1,-1)'">
+          <path v-if="g.after" :d="g.after" class="wp-after" :class="{ 'wp-ctx': i !== 1 }" />
+        </g>
+      </svg>
+      <div v-else-if="!err" class="help" style="padding:20px">Drawing…</div>
+    </div>
+    <p v-if="err" class="note bad">{{ err }}</p>
+    <p v-else class="help" style="margin:6px 0 0">As it will be cut, between H and p. Dashed lines: the baseline and the main font's descender line.</p>
+    <div class="char-tt"><AutoSampleSwitch />
+      <button class="btn small primary" :disabled="S.job.running || !row" @click="typeTest"
+        title="Render a type test of the row this character sits in - shown from above in the 3D view">Type test this row</button></div>
+  </div>`,
+};
+
 const LayoutPage = {
-  components: { FontText },
+  components: { FontText, CharCard },
   setup() {
     const fam = computed(() => fontFamily(val("path")));
-    const fam2 = computed(() => fontFamily(val("font2_path") || val("path")));
     const sel = computed(() => S.sel);
     const selChar = computed(() => (sel.value ? [...layoutRows.value[sel.value.r]][sel.value.i] : null));
-    const famFor = (c) => (font2Chars.value.includes(c) ? fam2.value : fam.value);
-    const mainPath = computed(() => val("path"));
-    const pathFor = (c) => (font2Chars.value.includes(c) ? (val("font2_path") || val("path")) : val("path"));
+    // the palette of characters to swap in: the ones the selected character's
+    // font has (its own font when it has one) and the layout doesn't use yet
+    const palFont = computed(() => (selChar.value ? pathFor(selChar.value) : val("path")));
+    const palette = ref(null);
+    watch([palFont, () => S.glyphs], async ([f]) => {
+      palette.value = null;
+      if (!f || f === val("path")) return;
+      try { palette.value = (await engine.glyphs({ font: f, chars: (layoutRows.value || []).join(""), unused_for: f })).unused; } catch {}
+    });
     const pick = (r, i) => { S.sel = S.sel && S.sel.r === r && S.sel.i === i ? null : { r, i }; };
     const presetNames = computed(() => Object.keys(S.data.presets || {}));
     const activePreset = computed(() => S.preset ?? (S.rows === null ? S.data.current_preset : null));
@@ -867,14 +1092,14 @@ const LayoutPage = {
     const cellClass = (ref_) => {
       const c = charAt(ref_);
       return [S.glyphs.status[c] && S.glyphs.status[c] !== "ok" ? S.glyphs.status[c] : "", isSel(ref_) ? "sel" : "",
-              c.trim() ? "" : "space", font2Chars.value.includes(c) ? "f2" : ""];
+              c.trim() ? "" : "space", c in charOverrides.value ? "ov" : ""];
     };
     // corner of a key cap for each level: UPPER top-left, lower bottom-left, figures top-right, math bottom-right
     const CORNER = ["bl", "tl", "tr", "br"];
     const origLen = (r) => [...(S.data.cfg.layout.rows[r] || "")].length;
     const lenBad = (r, row) => S.data.fixed_row_lengths && !S.preset && [...row].length !== origLen(r);
-    return { S, fam, famFor, mainPath, pathFor, pick, sel, selChar, presetNames, activePreset, applyPreset, setChar, setRowText,
-             typed, applyTyped, showText, badGlyphs, layoutRows, font2Chars, famStyle, hex, lenBad, origLen,
+    return { S, fam, pathFor, palFont, palette, pick, sel, selChar, presetNames, activePreset, applyPreset, setChar, setRowText,
+             typed, applyTyped, showText, badGlyphs, layoutRows, charOverrides, famStyle, hex, lenBad, origLen, fontLabel,
              views, view, viewId, setView, level, charAt, cellClass, CORNER };
   },
   template: `
@@ -898,7 +1123,7 @@ const LayoutPage = {
       </div>
       <div v-if="badGlyphs.length" class="note bad">
         Character not found in the font: <b style="font-size:16px">{{ badGlyphs.join(' ') }}</b> - those slots would build empty or as a box.
-        Click one and pick a replacement below.
+        Click one, then strike it in a font that has it (Choose font…) or swap in another character.
       </div>
       <div v-else-if="Object.keys(S.glyphs.status).length" class="note ok">Every character is in the font.</div>
       <div v-if="S.data.fixed_row_lengths" class="help" style="margin:-4px 0 10px">On this machine each row maps onto fixed ball positions, so rows keep their exact length - swap characters, don't add or remove them.</div>
@@ -948,7 +1173,7 @@ const LayoutPage = {
           <div class="kb-keys">
             <div v-for="(c, i) in [...row]" class="key"
                  :title="hex(c) + (S.glyphs.status[c] && S.glyphs.status[c] !== 'ok' ? ' - ' + S.glyphs.status[c] + ' in font' : '')"
-                 :class="[S.glyphs.status[c] && S.glyphs.status[c] !== 'ok' ? S.glyphs.status[c] : '', sel && sel.r === r && sel.i === i ? 'sel' : '', c.trim() ? '' : 'space', font2Chars.includes(c) ? 'f2' : '']"
+                 :class="[S.glyphs.status[c] && S.glyphs.status[c] !== 'ok' ? S.glyphs.status[c] : '', sel && sel.r === r && sel.i === i ? 'sel' : '', c.trim() ? '' : 'space', c in charOverrides ? 'ov' : '']"
                  @click="pick(r, i)"><FontText v-if="c.trim()" :path="pathFor(c)" :text="c" /><template v-else>␣</template></div>
           </div>
         </div>
@@ -972,13 +1197,14 @@ const LayoutPage = {
           <label>Character</label>
           <div style="display:flex;gap:8px"><input class="input" v-model="typed" style="width:90px;font-size:18px" @keyup.enter="applyTyped">
             <button class="btn small" @click="applyTyped">Set</button></div>
-          <div class="help">Type or paste any character, or pick one this font has below.</div>
+          <div class="help">The character in this slot - type or paste any, or pick one at the bottom.</div>
         </div>
       </div>
-      <div v-for="(chars, heading) in S.glyphs.unused" style="margin-bottom:12px">
-        <div class="help" style="margin-bottom:4px">Unused {{ heading }} in this font · {{ chars.length }}</div>
+      <CharCard v-if="selChar && selChar.trim()" :c="selChar" :row="layoutRows[sel.r]" />
+      <div v-for="(chars, heading) in (palette || S.glyphs.unused)" style="margin-bottom:12px">
+        <div class="help" style="margin-bottom:4px">Unused {{ heading }} in {{ fontLabel(palFont) }} · {{ chars.length }}</div>
         <div class="glyph-pal">
-          <button v-for="c in chars.slice(0, 500)" :title="hex(c)" @click="setChar(sel.r, sel.i, c)"><FontText :path="mainPath" :text="c" /></button>
+          <button v-for="c in chars.slice(0, 500)" :title="hex(c)" @click="setChar(sel.r, sel.i, c)"><FontText :path="palFont" :text="c" /></button>
         </div>
       </div>
     </div>
@@ -1050,31 +1276,32 @@ const ToolsPage = {
 `,
 };
 
-// Type test plate on the Typeface page: render a flat plate of text in the
-// current font/alignment, optionally re-rendering after every change so a
-// size or offset tweak shows up in the 3D view a few seconds later.
+// Type test plate on the Font page: render a flat plate of text in the
+// current font/alignment, optionally (AutoSampleSwitch) re-rendering after
+// every change - a setting or a character's own settings - so a size or
+// offset tweak shows up in the 3D view a few seconds later. It prints what
+// the last type test printed (the configured text, or a Characters page row).
 let autoTimer = null, autoPending = false;
-watch(() => JSON.stringify(S.edits), () => {
-  if (!S.typeTestAuto || !Object.keys(S.edits).length) return;
+watch(() => JSON.stringify([S.edits, S.overrides]), () => {
+  if (!S.typeTestAuto || !(Object.keys(S.edits).length || S.overrides !== null)) return;
   clearTimeout(autoTimer);
   autoTimer = setTimeout(() => {
     if (S.job.running) { autoPending = true; return; }
-    runTypeTest();
+    runTypeTest(typeTestText);
   }, 900);
 });
-watch(() => S.job.running, (running) => { if (!running && autoPending && S.typeTestAuto) { autoPending = false; runTypeTest(); } });
+watch(() => S.job.running, (running) => { if (!running && autoPending && S.typeTestAuto) { autoPending = false; runTypeTest(typeTestText); } });
 
 const TypeTestCard = {
   props: ["s"],
-  components: { SectionCard },
+  components: { SectionCard, AutoSampleSwitch },
   setup() {
-    const toggleAuto = (v) => { S.typeTestAuto = v; try { localStorage.setItem("te.typeTestAuto", v ? "1" : ""); } catch {} };
-    return { S, runTypeTest, toggleAuto };
+    return { S, runTypeTest };
   },
   template: `
   <section-card :s="s" title="Type test plate">
     <template #top><p class="help" style="margin-top:0">A flat plate of text in the current font and alignment - render it to check spacing, then print it before cutting a whole element. It shows up in the 3D view, seen from above.</p>
-      <label class="switch" style="margin-bottom:10px"><input type="checkbox" :checked="S.typeTestAuto" @change="toggleAuto($event.target.checked)"><span>Re-render after every change</span></label></template>
+      <div style="margin-bottom:10px"><AutoSampleSwitch /></div></template>
     <template #actions><button class="btn small primary" :disabled="S.job.running" @click="runTypeTest">Render type test</button></template>
   </section-card>`,
 };
@@ -1103,7 +1330,7 @@ const WEIGHT_ALGOS = [
 const ALGO_COLORS = { buffer: "#e8590c", clipper: "#2f9e44", skeleton: "#7048e8" };
 const WeightCard = {
   props: ["s"],
-  components: { FieldInput, HelpButton },
+  components: { FieldInput, HelpButton, AutoSampleSwitch },
   setup(props) {
     const text = ref((() => { try { return localStorage.getItem("te.weightText") || ""; } catch { return ""; } })() || "VAMW agyk 0&?");
     const showBefore = ref(true), compare = ref(false), showInfo = ref(true);
@@ -1124,9 +1351,8 @@ const WeightCard = {
             weight_offset_mm: num("weight_offset_mm", 0), weight_algorithm: algo.value, weight_join: val("weight_join"),
             weight_mitre_limit: num("weight_mitre_limit", 10),
             skeleton_vertical_weight: num("skeleton_vertical_weight", 1), skeleton_horizontal_weight: num("skeleton_horizontal_weight", 1),
-            font: val("path"), font2: val("font2_path"), font2_chars: font2Chars.value,
+            font: val("path"), char_overrides: JSON.parse(JSON.stringify(charOverrides.value)),
             ...(val("size_mm") != null ? { size_mm: Number(val("size_mm")) } : {}),
-            ...(val("font2_size_mm") != null ? { font2_size_mm: Number(val("font2_size_mm")) } : {}),
           });
           if (my === seq) { prev.value = r; err.value = ""; }
         } catch (e) { if (my === seq) err.value = e.message || String(e); }
@@ -1134,7 +1360,7 @@ const WeightCard = {
       }, 120);
     };
     watch(() => [text.value, compare.value, ...Object.keys(WEIGHT_SLIDERS).map(val), val("weight_algorithm"), val("weight_join"),
-                 val("path"), val("size_mm"), val("font2_path"), val("font2_size_mm"), font2Chars.value, S.machine], refresh, { immediate: true });
+                 val("path"), val("size_mm"), JSON.stringify(charOverrides.value), S.machine], refresh, { immediate: true });
     watch(text, (t) => { try { localStorage.setItem("te.weightText", t); } catch {} });
     const box = computed(() => {
       const p = prev.value;
@@ -1161,6 +1387,7 @@ const WeightCard = {
   template: `
   <section class="card" id="weight-card">
     <div class="card-head"><h2>Stroke weight</h2><span class="sub">{{ algoInfo.name }}</span><span class="spacer"></span>
+      <AutoSampleSwitch />
       <button class="btn small primary" :disabled="S.job.running" @click="runTypeTest"
         title="Render the type test plate with these settings - the flat printed sample, shown from above">Update type sample</button></div>
     <div class="card-body">
@@ -1265,14 +1492,15 @@ const BrowserCoverageCard = {
     const busy = ref(""), result = ref(null);
     const appBytes = (path) => (browser ? engine.fontData(path) : fetch(engine.fontUrl(path)).then((r) => r.arrayBuffer()));
     const chars = computed(() => [...new Set([...S.coverage.chars].filter((c) => !/\s/.test(c)))].join(""));
-    // The current font: what it lacks (font-2 characters are checked against font 2)
+    // The current font: what it lacks (a character with its own font is checked against that one)
     async function checkCurrent() {
       busy.value = "Checking the current font…"; result.value = null;
       try {
-        const f2 = String(val("font2_chars") || "");
-        const main = [...chars.value].filter((c) => !f2.includes(c)).join(""), second = [...chars.value].filter((c) => f2.includes(c)).join("");
+        const byFont = {};
+        for (const c of chars.value) (byFont[pathFor(c)] ||= []).push(c);
         const miss = [];
-        for (const [path, cs] of [[val("path"), main], [val("font2_path") || val("path"), second]]) {
+        for (const [path, list] of Object.entries(byFont)) {
+          const cs = list.join("");
           if (!cs || !path) continue;
           const [r] = await engine.coverageScan({ chars: cs, paths: [path] });
           if (!r) throw new Error(`can't read ${fontLabel(path)}`);
@@ -1464,14 +1692,32 @@ const FontPicker = {
     const shown = computed(() => {
       if (!list.value) return [];
       const toks = q.value.toLowerCase().split(/\s+/).filter(Boolean);
-      const r = toks.length ? list.value.filter((f) => { const h = (f.family + " " + f.style + " " + f.path).toLowerCase(); return toks.every((t) => h.includes(t)); }) : list.value;
+      let r = toks.length ? list.value.filter((f) => { const h = (f.family + " " + f.style + " " + f.path).toLowerCase(); return toks.every((t) => h.includes(t)); }) : list.value;
+      if (onlyCover.value && lacking.value) r = r.filter((f) => lacking.value[f.path] === 0 || f.path === S.picker.current);
       return r.slice(0, 800);
     });
     watch(shown, () => nextTick(observe));
+    // "Has every character": engine.fontsCovering counts, per font, the
+    // picker's characters it lacks (cached by the engine after the first scan)
+    const need = [...new Set((S.picker.chars || "").replace(/\s/g, ""))].join("");
+    const onlyCover = ref(!!need && localStorage.getItem("te.onlyCover") !== "0");
+    const lacking = ref(null);
+    const covBusy = ref(false);
+    const covErr = ref("");
+    async function loadCover() {
+      if (!need || lacking.value || covBusy.value || !list.value || typeof engine.fontsCovering !== "function") return;
+      covBusy.value = true; covErr.value = "";
+      try { lacking.value = (await engine.fontsCovering({ chars: need, paths: list.value.map((f) => f.path) })).lacking; }
+      catch (e) { covErr.value = String(e.message || e); onlyCover.value = false; }
+      covBusy.value = false;
+    }
+    watch([onlyCover, list], () => { try { localStorage.setItem("te.onlyCover", onlyCover.value ? "1" : "0"); } catch {} if (onlyCover.value) loadCover(); }, { immediate: true });
+    const canCover = !!need && typeof engine.fontsCovering === "function";
+    const coverCount = computed(() => (lacking.value ? Object.values(lacking.value).filter((n) => n === 0).length : 0));
     const famOf = (p) => (visible[p] ? fontFamily(p) : null);
     // the previews show the user's own text when they've typed some
     const sample = computed(() => S.previewText.trim() || (S.picker.sample || "AaBbCc 0123 &?!").split("\n")[0]);
-    const choose = (p) => { setVal(S.picker.key, p); S.picker = null; };
+    const choose = (p) => { if (S.picker.onPick) S.picker.onPick(p); else setVal(S.picker.key, p); S.picker = null; };
     const close = () => (S.picker = null);
     // In-browser engine: the page can't see the disk, so fonts are added -
     // from the fonts installed on this computer (Chrome/Edge's Local Font
@@ -1552,7 +1798,7 @@ const FontPicker = {
       busy.value = "";
     };
     const fontLabelOf = (f) => f.name.replace(/\.(ttf|otf|ttc|otc)$/i, "");
-    return { S, q, manual, shown, list, listEl, visible, sample, choose, close,
+    return { need, onlyCover, lacking, covBusy, covErr, canCover, coverCount, S, q, manual, shown, list, listEl, visible, sample, choose, close,
              browserMode, canAdd, insecure, localFonts, localErr, busy, canLocal, loadLocal, shownLocal, pickLocal, upload, localFamily,
              syncOk, shownSync, syncFamily, syncErr, syncDo, pickSync, fontsync, fontLabelOf, location };
   },
@@ -1564,6 +1810,15 @@ const FontPicker = {
         <div class="search" style="flex:1;min-width:180px"><input id="font-q" class="input" style="width:100%" v-model="q" :placeholder="browserMode ? 'Search fonts…' : 'Search installed fonts…'" @keydown.esc="close"></div>
         <input class="input" style="flex:1;min-width:180px" v-model="S.previewText" placeholder="Preview your own text…" title="Every preview shows this text while it isn't empty" @keydown.esc="close">
         <span class="chip" v-if="list && !browserMode">{{ shown.length }}{{ shown.length === 800 ? '+' : '' }} / {{ list.length }}</span>
+      </div>
+      <div v-if="canCover" class="tools" style="flex-wrap:wrap">
+        <label class="help" style="display:flex;gap:6px;align-items:center;cursor:pointer" :title="'The characters: ' + need">
+          <input type="checkbox" v-model="onlyCover">
+          Only fonts that have {{ need.length === 1 ? need : 'every character in the layout (' + need.length + ')' }}
+        </label>
+        <span v-if="covBusy" class="help">Checking every font's characters… the first time takes up to a minute.</span>
+        <span v-else-if="onlyCover && lacking" class="chip ok">{{ coverCount }} have {{ need.length === 1 ? 'it' : 'them all' }}</span>
+        <span v-if="covErr" class="help" style="color:var(--bad)">{{ covErr }}</span>
       </div>
       <div v-if="canAdd" class="tools" style="flex-wrap:wrap">
         <template v-if="syncOk && browserMode">
@@ -1587,7 +1842,8 @@ const FontPicker = {
         <div v-if="browserMode && list" class="list-label">In the app{{ list.some(f => f.source === 'yours') ? ' (bundled + yours)' : ' (bundled)' }}</div>
         <div v-for="f in shown" :key="f.path" class="font-row" :data-path="f.path" :class="{ sel: f.path === S.picker.current }" @click="choose(f.path)">
           <div class="preview"><FontText v-if="visible[f.path]" :path="f.path" :text="sample" /><span v-else>{{ sample }}</span></div>
-          <div class="fam" :title="f.path">{{ f.family }} <span style="color:var(--text-3)">{{ f.style }}</span></div>
+          <div class="fam" :title="f.path">{{ f.family }} <span style="color:var(--text-3)">{{ f.style }}</span>
+            <span v-if="lacking && lacking[f.path] > 0" class="chip" style="margin-left:6px;color:var(--bad)" title="Characters of the layout this font lacks or draws blank">lacks {{ lacking[f.path] }}</span></div>
         </div>
         <template v-if="browserMode && S.sync.status === 'ready'">
           <div class="list-label">Your fonts folder · {{ S.sync.name }} · {{ shownSync.length }}{{ shownSync.length === 600 ? '+' : '' }} of {{ S.sync.count }}</div>

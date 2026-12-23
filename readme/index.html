@@ -164,9 +164,13 @@ either platform.</p>
 
 <p>One first-run note: the shipped configs’ <code class="language-plaintext highlighter-rouge">font.path</code> values are absolute
 paths into the font library on the machine they were tuned on, so a fresh
-checkout elsewhere (Windows especially) needs them re-pointed before a
-build will find its font. The Font &amp; Alignment tab’s <strong>Installed</strong> button
-does that in one click - see <a href="/Type-Elements/tuner/"><code class="language-plaintext highlighter-rouge">TUNER.md</code></a>.</p>
+checkout elsewhere (Windows especially) may not have them. A missing path
+is looked up again before the build gives up: one into another checkout’s
+<code class="language-plaintext highlighter-rouge">v4/</code> or <code class="language-plaintext highlighter-rouge">v5/</code> (e.g. <code class="language-plaintext highlighter-rouge">v5/browser/fonts/</code>) is found in this checkout, and one
+into a font library (<code class="language-plaintext highlighter-rouge">.../fonts/&lt;rest&gt;</code>) is tried under <code class="language-plaintext highlighter-rouge">/srv/library/Fonts</code>,
+<code class="language-plaintext highlighter-rouge">~/fonts</code> and any folder in <code class="language-plaintext highlighter-rouge">TYPE_ELEMENTS_FONT_DIRS</code> (<code class="language-plaintext highlighter-rouge">lib/glyph_poc.py</code>,
+<code class="language-plaintext highlighter-rouge">resolve_font_path</code>). Otherwise the Font &amp; Alignment tab’s <strong>Installed</strong>
+button re-points a font in one click - see <a href="/Type-Elements/tuner/"><code class="language-plaintext highlighter-rouge">TUNER.md</code></a>.</p>
 
 <h2 id="usage">Usage</h2>
 
