@@ -664,6 +664,10 @@ FIELD_TEXT = {
  'positioner_pin_diameter': {'label': 'Positioner pin hole diameter (mm)',
                              'help': "Diameter of the two holes that fit the machine's positioner pins. Adjust "
                                      'slightly if the element fits too tight or too loose on the pins.'},
+ 'positioner_pin_slot_mm': {'label': 'Positioner pin slot length (mm)',
+                            'help': 'Stretches the two positioner pin holes into slots along the radius, centred where the '
+                                    'round holes were: the hole is this much longer than wide, so the element can settle on '
+                                    'the pins without binding. 0 = round holes.'},
  'positioner_pin_radius': {'label': 'Positioner pin distance from center (mm)',
                            'help': 'Distance from the shaft center to each positioner pin hole. A real machine '
                                    'measurement; change it only if your machine differs.'},

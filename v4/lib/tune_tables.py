@@ -505,6 +505,7 @@ ELEMENT_FIELDS_BENNETT = [
     ("shaft_diameter", ["element", "shaft_diameter"], float, "Shaft diameter (mm)", ""),
     ("positioner_pin_diameter", ["element", "positioner_pin_diameter"], float, "Positioner pin diameter (mm)", ""),
     ("positioner_pin_radius", ["element", "positioner_pin_radius"], float, "Positioner pin radius (mm)", ""),
+    ("positioner_pin_slot_mm", ["element", "positioner_pin_slot_mm"], float, "Positioner pin slot length (mm)", ""),
     ("indicator_diameter", ["element", "indicator_diameter"], float, "Indicator hole diameter (mm)", ""),
     ("alignment_hole_diameter", ["element", "alignment_hole_diameter"], float, "Alignment hole diameter (mm)", ""),
     ("alignment_hole_depth", ["element", "alignment_hole_depth"], float, "Alignment hole depth (mm)", ""),

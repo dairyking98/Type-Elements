@@ -79,6 +79,25 @@ FLOOR_EDGE = 0.4      # mm, rounded floor: rounding of the speed holes' upper ed
 BOSS_TOP = 0.4        # mm, rounded floor: rounding of the drive pin support's top edge
 
 
+
+def hole_dist(x, y, o):
+    """Signed distance from (x, y) to the edge of a through hole o = (x, y, radius[, slot]): a round hole, or with slot > 0
+    a slot that long (centre to centre) along the radius through its centre, like Bennett's positioner pin holes."""
+    hx, hy, hr = o[0], o[1], o[2]
+    half = o[3] / 2 if len(o) > 3 else 0.0
+    dx, dy = x - hx, y - hy
+    if half <= 0:
+        return np.hypot(dx, dy) - hr
+    far = np.hypot(hx, hy)
+    ux, uy = hx / far, hy / far
+    t = np.clip(dx * ux + dy * uy, -half, half)
+    return np.hypot(dx - t * ux, dy - t * uy) - hr
+
+
+def _reach(o):
+    """How far a hole reaches along the radius from its centre: its radius, plus half a slot."""
+    return o[2] + (o[3] / 2 if len(o) > 3 else 0.0)
+
 def arch(points, depth, angle, sag):
     """(points, drop) of one web, or half of one, from its peak along a curve: `depth` at the peak, `sag` lower at the
     far end than a straight run would be. The peak is a point, not a curve: two domes alone meet in a saddle that is
@@ -116,7 +135,7 @@ def ceiling(openings, webs, angle):
         return np.where(d < 0, 3 * np.maximum(d, -0.4) - rise, np.where(d < s_nose, nose, out))
 
     def drop(x, y):
-        domes = np.array([fall(np.hypot(x - hx, y - hy) - hr) for hx, hy, hr in openings])
+        domes = np.array([fall(hole_dist(x, y, o)) for o in openings])
         low = domes.min(axis=0)
         parts = [low - DOME_BLEND * np.log(np.exp(-(domes - low) / DOME_BLEND).sum(axis=0))]
         for web in webs:
@@ -155,8 +174,8 @@ def rounded_floor(ri, ro, inner, outer, fillet, holes=(), piers=()):
         z = np.interp(r, line[:, 0], line[:, 1]) + quarter(r - ri, fillet) + quarter(ro - r, fillet)
         for hx, hy, hr in holes:
             z = z - quarter(np.hypot(x - hx, y - hy) - hr, FLOOR_EDGE)
-        for hx, hy, hr in piers if PIER_FLOOR_EDGE > 0 else ():
-            z = z - quarter(np.hypot(x - hx, y - hy) - hr, PIER_FLOOR_EDGE)
+        for o in piers if PIER_FLOOR_EDGE > 0 else ():
+            z = z - quarter(hole_dist(x, y, o), PIER_FLOOR_EDGE)
         return z
     return floor
 
@@ -305,7 +324,7 @@ def steepen(openings, angle, piers=(), wall_holes=None):
         openings, lower, piers = [*openings, *piers], lower + [PIER_AS_HOLE] * len(piers), ()
 
     def drop(x, y):
-        f = np.array([fall(np.hypot(x - hx, y - hy) - hr) + low for (hx, hy, hr), low in zip(openings, lower)])
+        f = np.array([fall(hole_dist(x, y, o)) + low for o, low in zip(openings, lower)])
         # Round the ribs with a LOCAL soft minimum: s solves sum(max(s - f, 0)^2) = k^2, result s - k. Openings more than k
         # lower than the nearest one have no say, so at a hole's edge the roof stays at the crown (the exponential one
         # lifted it above and thinned the top plate, 2026-12-21). k is set so a rib is as deep as with that one.
@@ -339,7 +358,8 @@ def steepen(openings, angle, piers=(), wall_holes=None):
             need = np.maximum(want - now, 0)
             t = np.clip(v / 1.5, 0, 1)
             wide = 1 + (SAG_OUT_WIDE - 1) * t * t * (3 - 2 * t)
-            for px, py, pr in openings[len(holes):]:             # towards a pin hole the roof falls by itself: fade out before it
+            for pin in openings[len(holes):]:                    # towards a pin hole the roof falls by itself: fade out before it
+                px, py, pr = pin[0], pin[1], _reach(pin)
                 if px * ux + py * uy > 0.99 * np.hypot(px, py):
                     # inside the pin hole there is no roof to compare with: bridge it, or that pit shows beside the hole as a step
                     void = np.abs(far + v - np.hypot(px, py)) < pr + 0.02
@@ -378,7 +398,7 @@ def steepen(openings, angle, piers=(), wall_holes=None):
 
     ribs = []
     if RIB_PEAK >= 0:
-        for (ax, ay, _), (bx, by, _) in zip(openings, openings[1:] + openings[:1]):
+        for (ax, ay, *_), (bx, by, *_) in zip(openings, openings[1:] + openings[:1]):
             mx, my = (ax + bx) / 2, (ay + by) / 2
             far = np.hypot(mx, my)
             ribs.append((mx / far, my / far, far, float(drop(np.array([mx]), np.array([my]))[0]) + RIB_PEAK))
@@ -395,10 +415,11 @@ def steepen(openings, angle, piers=(), wall_holes=None):
         return join(drop(x, y), under_ribs(x, y), RIB_BLEND)
 
     ramps = []
-    for px, py, pr in piers:
+    for o in piers:
+        px, py, pr = o[0], o[1], o[2]
         far = np.hypot(px, py)
         ux, uy = px / far, py / far
-        end = far + pr                                           # the hole's outer edge: the ramp meets the roof there
+        end = far + _reach(o)                                    # the hole's outer edge: the ramp meets the roof there
         ramps.append((ux, uy, end, pr + PIER_SIDE, float(with_ribs(np.array([ux * end]), np.array([uy * end]))[0])))
 
     def with_ramps(x, y):
@@ -417,11 +438,12 @@ def steepen(openings, angle, piers=(), wall_holes=None):
         z = np.maximum(join(z, under_ribs(x, y), RIB_BLEND), join(z, ramp, PIER_BLEND))
         # (not at a pin hole shaped like a speed hole: trimming its lip left the lip in mid-air)
         # where a ramp hangs below the roof it meets the holes in a hard edge: round that into the hole, never above the roof
-        for (hx, hy, hr), rim in [(o, ST_RIM) for o, low in zip(openings, lower) if low == 0] + [(p, PIER_RIM) for p in piers]:
-            z = z - quarter(np.hypot(x - hx, y - hy) - hr, np.minimum(rim, z - base))
+        for o, rim in [(o, ST_RIM) for o, low in zip(openings, lower) if low == 0] + [(p, PIER_RIM) for p in piers]:
+            z = z - quarter(hole_dist(x, y, o), np.minimum(rim, z - base))
         if PIER_LIP > 0:
-            for (hx, hy, hr), low in zip(openings, lower):
+            for o, low in zip(openings, lower):
                 if low > 0:
+                    hx, hy, hr = o[0], o[1], _reach(o)
                     far = np.hypot(hx, hy)
                     along, across = (x * hx + y * hy) / far - far, (y * hx - x * hy) / far
                     t = np.clip((along - hr) / PIER_LIP_LONG, 0, 1)
@@ -429,11 +451,12 @@ def steepen(openings, angle, piers=(), wall_holes=None):
                     start = np.clip(along / (0.6 * hr), 0, 1)
                     z = z - PIER_LIP * side * (1 - t) * start * start * (3 - 2 * start)
         if PIER_HOLE_RIM > 0:
-            for (hx, hy, hr), low in zip(openings, lower):
+            for o, low in zip(openings, lower):
                 if low > 0:
+                    hx, hy, hr = o[0], o[1], _reach(o)
                     along = (x * hx + y * hy) / np.hypot(hx, hy) - np.hypot(hx, hy)
                     t = np.clip(along / hr + 0.5, 0, 1)          # less on the hub side: nothing thin there, only a flatter strip
-                    z = z - quarter(np.hypot(x - hx, y - hy) - hr, PIER_HUB_RIM + (PIER_HOLE_RIM - PIER_HUB_RIM) * t * t * (3 - 2 * t))
+                    z = z - quarter(hole_dist(x, y, o), PIER_HUB_RIM + (PIER_HOLE_RIM - PIER_HUB_RIM) * t * t * (3 - 2 * t))
         return z
     return with_ramps
 

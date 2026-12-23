@@ -131,6 +131,7 @@ def configure(config_path):
     g["Shaft_Diameter"] = e["shaft_diameter"]
     g["Element_Positioner_Pin_Diameter"] = e["positioner_pin_diameter"]
     g["Element_Positioner_Pin_Radius"] = e["positioner_pin_radius"]
+    g["Positioner_Pin_Slot"] = float(e.get("positioner_pin_slot_mm", 0.0))
     g["Indicator_Diameter"] = e["indicator_diameter"]
     g["Alignment_Hole_Diameter"] = e["alignment_hole_diameter"]
     g["Alignment_Hole_Depth"] = e["alignment_hole_depth"]
@@ -392,16 +393,20 @@ def PositionerPins():
     the body - the same relationship the original had to the bottom
     mouth, just mirrored."""
     parts = []
+    half = Positioner_Pin_Slot / 2
     for n in (0, 1):
         theta_deg = 180 * n + 90
-        x = Element_Positioner_Pin_Radius * np.cos(np.radians(theta_deg))
-        y = Element_Positioner_Pin_Radius * np.sin(np.radians(theta_deg))
+        c, s_ = np.cos(np.radians(theta_deg)), np.sin(np.radians(theta_deg))
         pin = sp.cylinder_z(Element_Positioner_Pin_Diameter, Element_Height + 2 * z, sections=Cyl_Fn)
         chamfer = sp.frustum_z(Element_Positioner_Pin_Diameter + 1, Element_Positioner_Pin_Diameter, 2,
                                 sections=Cyl_Fn,
                                 base_z=Element_Height - Top_Countersink_Depth - Shell_Size - 2)
+        if half > 0:   # Positioner_Pin_Slot: a slot along the radius, centred on the pin's place (Leonard 2026-12-22)
+            pin, chamfer = (trimesh.util.concatenate([sp.translate(m, [d * c, d * s_, 0]) for d in (-half, half)]).convex_hull
+                            for m in (pin, chamfer))
         group = sp.union_all([pin, chamfer])
-        parts.append(sp.translate(group, [x, y, -z]))
+        r = Element_Positioner_Pin_Radius
+        parts.append(sp.translate(group, [r * c, r * s_, -z]))
     return sp.union_all(parts)
 
 
@@ -467,7 +472,13 @@ def roof_openings():
     """(x, y, radius) of everything that goes through the roof: speed holes, then the two positioner pin holes."""
     a = 2 * np.pi / Speed_Hole_Quantity * (np.arange(Speed_Hole_Quantity) + 0.5)
     return ([(Speed_Hole_Radius * np.cos(t), Speed_Hole_Radius * np.sin(t), Speed_Hole_Diameter / 2) for t in a]
-            + [(0.0, s * Element_Positioner_Pin_Radius, Element_Positioner_Pin_Diameter / 2) for s in (1, -1)])
+            + [_pin_opening(s) for s in (1, -1)])
+
+
+def _pin_opening(s):
+    """A positioner pin hole as roof_surface sees it: round, or (Positioner_Pin_Slot > 0) a radial slot."""
+    o = (0.0, s * Element_Positioner_Pin_Radius, Element_Positioner_Pin_Diameter / 2)
+    return o + (Positioner_Pin_Slot,) if Positioner_Pin_Slot > 0 else o
 
 
 def _roof_vault(floor_line=None):
@@ -485,7 +496,7 @@ def _roof_vault(floor_line=None):
     peak = Speed_Hole_Radius * np.cos(half)                     # midway between two speed holes
     depth = np.tan(np.radians(Roof_Vault)) * (Speed_Hole_Radius * np.sin(half) - Speed_Hole_Diameter / 2)
     openings = [(Speed_Hole_Radius * np.cos(a), Speed_Hole_Radius * np.sin(a), Speed_Hole_Diameter / 2)
-                for a in 2 * half * (np.arange(Speed_Hole_Quantity) + 0.5)] + [(0.0, pin, pin_r), (0.0, -pin, pin_r)]
+                for a in 2 * half * (np.arange(Speed_Hole_Quantity) + 0.5)] + [_pin_opening(1), _pin_opening(-1)]
     webs = []
     for a in 2 * half * np.arange(Speed_Hole_Quantity):
         to = np.array([np.cos(a), np.sin(a)])
@@ -493,7 +504,7 @@ def _roof_vault(floor_line=None):
         if abs(to[0]) > 1e-6:
             web.append(arch(line(peak * to, (ri - 0.4) * to), depth, Roof_Vault, -0.3))
         else:
-            wide, land = pin_r + 0.9, np.radians(52)            # widest beside the pin hole; where it meets the hub
+            wide, land = pin_r + 0.9 + Positioner_Pin_Slot / 2, np.radians(52)            # widest beside the pin hole; where it meets the hub
             fork = curve([(0, peak), (0, (peak + pin + 2.7) / 2 + 0.3), (0.42, pin + 2.6), (0.86 * wide, pin + 1.1), (wide, pin - 0.1),
                           ((ri - 0.4) * np.cos(land), (ri - 0.4) * np.sin(land))], (0, -1.6))
             fork[:, 0] = np.maximum(fork[:, 0], 0)

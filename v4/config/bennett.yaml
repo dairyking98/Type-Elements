@@ -78,6 +78,7 @@ element:
   shaft_diameter: 3.4
   positioner_pin_diameter: 2.5
   positioner_pin_radius: 4.813
+  positioner_pin_slot_mm: 1.0   # pin holes as radial slots, centred on positioner_pin_radius: this much longer than wide (0 = round; Leonard 2026-12-22; 1.0 printed + fits 12-23, "may be too large but it works")
   indicator_diameter: 2.2
   alignment_hole_diameter: 1.8
   alignment_hole_depth: 2.4
