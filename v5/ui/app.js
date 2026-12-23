@@ -13,12 +13,13 @@ import { zip, readZipText } from "./zip.js";
 // something in; any section no group claims lands in Element.
 const GROUPS = [
   // ids stay as they were (remembered in te.group); labels and order follow
-  // the work: the main font, then the characters it lacks or places badly,
-  // then how heavy it all cuts
-  { id: "typeface", label: "Font", icon: "Aa", sections: ["Font & Alignment", "Type test"], custom: "profiles",
-    blurb: "Pick the main font and size it - a type test shows it flat, like a printed page. When you like it, save it as a profile, then render and print." },
+  // the work: the characters the element carries, then the font that draws
+  // them (its picker can show only fonts that have them all), then how heavy
+  // it all cuts
   { id: "layout", label: "Characters", icon: "⌨", sections: ["Character", "Row baselines"], custom: "layout",
     blurb: "Which character sits in which slot, drawn in the real font - anything the font lacks is flagged red. Click a character to give it its own font, size, nudge or snap." },
+  { id: "typeface", label: "Font", icon: "Aa", sections: ["Font & Alignment", "Type test"], custom: "profiles",
+    blurb: "Pick the main font and size it - a type test shows it flat, like a printed page. When you like it, save it as a profile, then render and print." },
   { id: "adjust", label: "Stroke weight", icon: "◐", sections: ["Font adjustment"],
     blurb: "Thin or thicken the font's strokes - for a face that prints or looks too heavy (or too light) on this machine. The preview shows each character before and after, as it will be cut." },
   { id: "element", label: "Element", icon: "◎", sections: ["Cosmetics", "Bands", "Ticks", "Cut groove & rib fit", "Element", "Per-row and per-half values"],
@@ -114,7 +115,7 @@ const hex = (c) => "U+" + c.codePointAt(0).toString(16).toUpperCase().padStart(4
 // ---------------------------------------------------------------- state
 const S = reactive({
   machines: [], machine: localStorage.getItem("te.machine") || null,
-  data: null, edits: {}, rows: null, preset: null, group: localStorage.getItem("te.group") || "typeface", search: "",
+  data: null, edits: {}, rows: null, preset: null, group: localStorage.getItem("te.group") || "layout", search: "",
   glyphs: { status: {}, unused: {} }, sel: null, profiles: [], overrides: null,
   job: { running: false, label: "", progress: 0, state: "", elapsed: 0, log: [], partial: "", issues: [],
          phase: "", eta: null },
@@ -298,7 +299,9 @@ async function save() {
   S.data = await withSyncedFonts(S.machine, res); S.edits = {}; S.rows = null; S.preset = null; S.overrides = null;
   if ((res.errors || []).length) { toast(res.errors.join(" · "), "bad"); refreshGlyphs(); return false; }
   toast(`Saved ${res.changed ?? ""} change${res.changed === 1 ? "" : "s"}`.replace("  ", " "), "ok");
-  engine.profiles(S.machine).then((p) => (S.profiles = p));
+  // awaited: a list fetched in the background could land after a profile
+  // saved right after this (ProfilesCard.saveAs) and hide it again
+  try { S.profiles = await engine.profiles(S.machine); } catch {}
   refreshGlyphs();
   return true;
 }
@@ -626,7 +629,11 @@ const FontField = {
     const path = computed(() => val(props.f.key) || "");
     const fam = computed(() => fontFamily(path.value));
     const changed = computed(() => props.f.key in S.edits);
-    const pick = () => { S.picker = { key: props.f.key, label: props.f.label, current: path.value, sample: props.sample }; };
+    // the main font's picker can show only fonts that have every character
+    // the layout uses (those given their own font excluded)
+    const layoutChars = () => (layoutRows.value || []).join("").split("").filter((c) => !(charOverrides.value[c] || {}).font_path).join("");
+    const pick = () => { S.picker = { key: props.f.key, label: props.f.label, current: path.value, sample: props.sample,
+                                      chars: props.f.key === "path" ? layoutChars() : "" }; };
     const substituted = computed(() => (S.data.font_substitutions || []).find((s) => s.key === props.f.key && s.to === path.value));
     return { S, path, fam, changed, pick, fontLabel, setVal, famStyle, substituted, baseName, helpShown };
   },
@@ -846,8 +853,9 @@ const ProfilesCard = {
     };
     const saveAs = async (nm = name.value.trim()) => {
       if (!nm) return;
-      if (!(await save())) return;
-      S.profiles = await engine.saveProfile(S.machine, nm);
+      if (!(await save())) return;   // save() already shows why; the profile would hold the old settings
+      try { S.profiles = await engine.saveProfile(S.machine, nm); }
+      catch (e) { toast(`Profile "${nm}" not saved: ${e.message || e}`, "bad"); return; }
       toast(`Saved profile "${nm}"`, "ok"); name.value = "";
     };
     // overwrite the active profile with the current settings
@@ -918,7 +926,7 @@ const CharCard = {
     });
     const fontPath = computed(() => e.value.font_path || val("path"));
     const chooseFont = () => {
-      S.picker = { key: "char:" + props.c, label: `Font for ${props.c}`, current: fontPath.value, sample: `${props.c} H${props.c}x`,
+      S.picker = { key: "char:" + props.c, label: `Font for ${props.c}`, current: fontPath.value, sample: `${props.c} H${props.c}x`, chars: props.c,
                    onPick: (p) => setOverride(props.c, { font_path: p === val("path") ? null : p }) };
     };
     const sliders = computed(() => {
@@ -1684,10 +1692,28 @@ const FontPicker = {
     const shown = computed(() => {
       if (!list.value) return [];
       const toks = q.value.toLowerCase().split(/\s+/).filter(Boolean);
-      const r = toks.length ? list.value.filter((f) => { const h = (f.family + " " + f.style + " " + f.path).toLowerCase(); return toks.every((t) => h.includes(t)); }) : list.value;
+      let r = toks.length ? list.value.filter((f) => { const h = (f.family + " " + f.style + " " + f.path).toLowerCase(); return toks.every((t) => h.includes(t)); }) : list.value;
+      if (onlyCover.value && lacking.value) r = r.filter((f) => lacking.value[f.path] === 0 || f.path === S.picker.current);
       return r.slice(0, 800);
     });
     watch(shown, () => nextTick(observe));
+    // "Has every character": engine.fontsCovering counts, per font, the
+    // picker's characters it lacks (cached by the engine after the first scan)
+    const need = [...new Set((S.picker.chars || "").replace(/\s/g, ""))].join("");
+    const onlyCover = ref(!!need && localStorage.getItem("te.onlyCover") !== "0");
+    const lacking = ref(null);
+    const covBusy = ref(false);
+    const covErr = ref("");
+    async function loadCover() {
+      if (!need || lacking.value || covBusy.value || !list.value || typeof engine.fontsCovering !== "function") return;
+      covBusy.value = true; covErr.value = "";
+      try { lacking.value = (await engine.fontsCovering({ chars: need, paths: list.value.map((f) => f.path) })).lacking; }
+      catch (e) { covErr.value = String(e.message || e); onlyCover.value = false; }
+      covBusy.value = false;
+    }
+    watch([onlyCover, list], () => { try { localStorage.setItem("te.onlyCover", onlyCover.value ? "1" : "0"); } catch {} if (onlyCover.value) loadCover(); }, { immediate: true });
+    const canCover = !!need && typeof engine.fontsCovering === "function";
+    const coverCount = computed(() => (lacking.value ? Object.values(lacking.value).filter((n) => n === 0).length : 0));
     const famOf = (p) => (visible[p] ? fontFamily(p) : null);
     // the previews show the user's own text when they've typed some
     const sample = computed(() => S.previewText.trim() || (S.picker.sample || "AaBbCc 0123 &?!").split("\n")[0]);
@@ -1772,7 +1798,7 @@ const FontPicker = {
       busy.value = "";
     };
     const fontLabelOf = (f) => f.name.replace(/\.(ttf|otf|ttc|otc)$/i, "");
-    return { S, q, manual, shown, list, listEl, visible, sample, choose, close,
+    return { need, onlyCover, lacking, covBusy, covErr, canCover, coverCount, S, q, manual, shown, list, listEl, visible, sample, choose, close,
              browserMode, canAdd, insecure, localFonts, localErr, busy, canLocal, loadLocal, shownLocal, pickLocal, upload, localFamily,
              syncOk, shownSync, syncFamily, syncErr, syncDo, pickSync, fontsync, fontLabelOf, location };
   },
@@ -1784,6 +1810,15 @@ const FontPicker = {
         <div class="search" style="flex:1;min-width:180px"><input id="font-q" class="input" style="width:100%" v-model="q" :placeholder="browserMode ? 'Search fonts…' : 'Search installed fonts…'" @keydown.esc="close"></div>
         <input class="input" style="flex:1;min-width:180px" v-model="S.previewText" placeholder="Preview your own text…" title="Every preview shows this text while it isn't empty" @keydown.esc="close">
         <span class="chip" v-if="list && !browserMode">{{ shown.length }}{{ shown.length === 800 ? '+' : '' }} / {{ list.length }}</span>
+      </div>
+      <div v-if="canCover" class="tools" style="flex-wrap:wrap">
+        <label class="help" style="display:flex;gap:6px;align-items:center;cursor:pointer" :title="'The characters: ' + need">
+          <input type="checkbox" v-model="onlyCover">
+          Only fonts that have {{ need.length === 1 ? need : 'every character in the layout (' + need.length + ')' }}
+        </label>
+        <span v-if="covBusy" class="help">Checking every font's characters… the first time takes up to a minute.</span>
+        <span v-else-if="onlyCover && lacking" class="chip ok">{{ coverCount }} have {{ need.length === 1 ? 'it' : 'them all' }}</span>
+        <span v-if="covErr" class="help" style="color:var(--bad)">{{ covErr }}</span>
       </div>
       <div v-if="canAdd" class="tools" style="flex-wrap:wrap">
         <template v-if="syncOk && browserMode">
@@ -1807,7 +1842,8 @@ const FontPicker = {
         <div v-if="browserMode && list" class="list-label">In the app{{ list.some(f => f.source === 'yours') ? ' (bundled + yours)' : ' (bundled)' }}</div>
         <div v-for="f in shown" :key="f.path" class="font-row" :data-path="f.path" :class="{ sel: f.path === S.picker.current }" @click="choose(f.path)">
           <div class="preview"><FontText v-if="visible[f.path]" :path="f.path" :text="sample" /><span v-else>{{ sample }}</span></div>
-          <div class="fam" :title="f.path">{{ f.family }} <span style="color:var(--text-3)">{{ f.style }}</span></div>
+          <div class="fam" :title="f.path">{{ f.family }} <span style="color:var(--text-3)">{{ f.style }}</span>
+            <span v-if="lacking && lacking[f.path] > 0" class="chip" style="margin-left:6px;color:var(--bad)" title="Characters of the layout this font lacks or draws blank">lacks {{ lacking[f.path] }}</span></div>
         </div>
         <template v-if="browserMode && S.sync.status === 'ready'">
           <div class="list-label">Your fonts folder · {{ S.sync.name }} · {{ shownSync.length }}{{ shownSync.length === 600 ? '+' : '' }} of {{ S.sync.count }}</div>

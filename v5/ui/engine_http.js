@@ -41,6 +41,7 @@ export const httpEngine = {
   fontUrl: (path) => api(`/api/font?path=${encodeURIComponent(path)}`),
   outlines: (font, chars) => post(api("/api/outlines"), { font, chars }),
   weightPreview: (body) => post(api("/api/weight-preview"), body),
+  fontsCovering: (body) => post(api("/api/fonts-covering"), body),
   glyphs: (body) => fetch(api("/api/glyphs"), {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
   }).then(json),

@@ -479,7 +479,7 @@ def pool_clear():
 
 # ------------------------------------------------------------------ dispatch
 
-_CORE = {"machines", "list_configs", "outlines", "glyphs", "weight_preview", "stl_path", "legend_path"}
+_CORE = {"machines", "list_configs", "outlines", "glyphs", "fonts_covering", "weight_preview", "stl_path", "legend_path"}
 
 
 def call(method, args_json):

@@ -106,6 +106,7 @@ export const browserEngine = {
   importSettings: (text) => call("import_settings", { text }),
   mappingUrl: (m) => urls.mapping[m] || null,
   outlines: (font, chars) => call("outlines", { font, chars }),
+  fontsCovering: (body) => call("fonts_covering", body),
   glyphs: (body) => call("glyphs", body),
   weightPreview: (body) => call("weight_preview", body),
   defaultFontDir: () => call("default_dir").then((r) => r.path),

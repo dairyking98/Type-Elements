@@ -1187,6 +1187,87 @@ def glyphs(body):
     return {"status": status, "unused": spare}
 
 
+_COV_CACHE = None   # {path: {"k": "mtime:size", "ok": str, "bad": str}} - per-character results, kept between calls
+
+
+def _cov_file():
+    return os.path.join(V4, "output", "coverage_cache.json")
+
+
+def _cov_check(job):
+    path, chars = job
+    r = font_coverage.check_font(path, chars)
+    if r.get("error"):
+        return path, None
+    return path, ("".join(r["ok"]), "".join(r["missing"] + r["blank"]))
+
+
+def fonts_covering(body):
+    """How many of `chars` each font in `paths` lacks (missing from its
+    character map, or mapped but drawn blank: font_coverage.check_font).
+    Returns {chars: n, lacking: {path: count}} with -1 for a font FreeType
+    can't open. Results are cached per font and character in
+    v4/output/coverage_cache.json, so only the first search over a big
+    library is slow (about 50 s for 2,300 fonts on one core; four cores here)."""
+    global _COV_CACHE
+    chars = [c for c in dict.fromkeys(body.get("chars") or "") if not c.isspace()]
+    paths = [os.path.expanduser(p) for p in dict.fromkeys(body.get("paths") or []) if p]
+    if _COV_CACHE is None:
+        try:
+            with open(_cov_file()) as f:
+                _COV_CACHE = json.load(f)
+        except (OSError, ValueError):
+            _COV_CACHE = {}
+    keys, todo = {}, []
+    for p in paths:
+        try:
+            st = os.stat(p)
+        except OSError:
+            continue
+        k = f"{int(st.st_mtime)}:{st.st_size}"
+        keys[p] = k
+        e = _COV_CACHE.get(p)
+        if not e or e.get("k") != k:
+            e = _COV_CACHE[p] = {"k": k, "ok": "", "bad": ""}
+        if e.get("err"):
+            continue
+        need = [c for c in chars if c not in e["ok"] and c not in e["bad"]]
+        if need:
+            todo.append((p, need))
+    if todo:
+        results = None
+        if len(todo) > 40:
+            try:   # spread a cold scan over a few cores; the browser engine has none
+                from concurrent.futures import ProcessPoolExecutor
+                import multiprocessing
+                with ProcessPoolExecutor(4, mp_context=multiprocessing.get_context("forkserver")) as ex:
+                    results = list(ex.map(_cov_check, todo, chunksize=16))
+            except Exception:
+                results = None
+        if results is None:
+            results = [_cov_check(j) for j in todo]
+        for p, r in results:
+            e = _COV_CACHE[p]
+            if r is None:
+                e["err"] = 1
+            else:
+                e["ok"] += r[0]
+                e["bad"] += r[1]
+        try:
+            tmp = _cov_file() + ".tmp"
+            os.makedirs(os.path.dirname(tmp), exist_ok=True)
+            with open(tmp, "w") as f:
+                json.dump(_COV_CACHE, f)
+            os.replace(tmp, _cov_file())
+        except OSError:
+            pass
+    lacking = {}
+    for p in keys:
+        e = _COV_CACHE[p]
+        lacking[p] = -1 if e.get("err") else sum(c in e["bad"] for c in chars)
+    return {"chars": len(chars), "lacking": lacking}
+
+
 def save_target(machine, choice):
     """Persists the build target the way tune.py does (build.target, and
     element.groove for Hammond's combined dropdown); returns the generate.py

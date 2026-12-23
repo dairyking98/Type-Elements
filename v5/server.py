@@ -127,6 +127,11 @@ def weight_preview(body: dict = Body(...)):
     return core.weight_preview(body)
 
 
+@app.post("/api/fonts-covering")
+def fonts_covering(body: dict = Body(...)):
+    return core.fonts_covering(body)
+
+
 @app.post("/api/glyphs")
 def glyphs(body: dict = Body(...)):
     return core.glyphs(body)
